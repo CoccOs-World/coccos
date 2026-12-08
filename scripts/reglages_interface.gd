@@ -115,6 +115,29 @@ func _ready() -> void:
 		PinConfig.ecrire_option("interface", "menu_contextuel_bureau", actif))
 	vbox.add_child(case_menu)
 
+	# --- Barre de texte du bureau : l'enfant écrit, les vignettes arrivent
+	#     (cochée par défaut sur ordinateur ; à cocher sur Android après essai au doigt) ---
+	var case_barre := CheckBox.new()
+	case_barre.text = " " + Lang.t("interface_barre_bureau")
+	case_barre.add_theme_font_size_override("font_size", 28)
+	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		case_barre.add_theme_color_override(etat, Color.WHITE)
+	case_barre.button_pressed = PinConfig.lire_option("interface", "barre_bureau", not OS.has_feature("android"))
+	case_barre.toggled.connect(func(actif: bool) -> void:
+		PinConfig.ecrire_option("interface", "barre_bureau", actif))
+	vbox.add_child(case_barre)
+
+	# --- … et la voix qui dit chaque lettre tapée dans la barre (une stimulation : elle se coupe) ---
+	var case_voix_barre := CheckBox.new()
+	case_voix_barre.text = " " + Lang.t("interface_barre_voix_lettres")
+	case_voix_barre.add_theme_font_size_override("font_size", 28)
+	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		case_voix_barre.add_theme_color_override(etat, Color.WHITE)
+	case_voix_barre.button_pressed = PinConfig.lire_option("interface", "barre_voix_lettres", true)
+	case_voix_barre.toggled.connect(func(actif: bool) -> void:
+		PinConfig.ecrire_option("interface", "barre_voix_lettres", actif))
+	vbox.add_child(case_voix_barre)
+
 	# --- Bouton de volume enfant (barre des tâches) — cochée par défaut ---
 	var case_volume := CheckBox.new()
 	case_volume.text = " " + Lang.t("interface_bouton_volume")

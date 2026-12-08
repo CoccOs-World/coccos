@@ -14,6 +14,10 @@ extends RefCounted
 
 const DOSSIER := "user://tele"
 
+## Vidéo DEMANDÉE avant l'ouverture de la télé (la barre du bureau la pose ici) :
+## son nom, lu puis vidé par tele.gd, qui l'ouvre directement. "" = le mur.
+static var a_ouvrir := ""
+
 
 ## Les vidéos du mur : [{ "nom", "chemin", "vignette": ImageTexture|null }],
 ## triées par nom (l'ordre alphabétique fait l'ordre du mur).

@@ -7,6 +7,11 @@
 ## Activation : user://config.cfg, section [logitheque], clé = id (défaut vrai).
 ## Phase C à venir : manifestes par dossier pour les mini-jeux .pck externes —
 ## ce registre central restera la source des applications intégrées.
+##
+## "etiquettes" RANGENT l'application (dossiers, logithèque, mots de la barre du
+## bureau) ; "competences" disent ce qu'elle FAIT GRANDIR chez l'enfant — les
+## familles de DOCS/specs/spec-competences.md (comprendre, demander, nommer,
+## repeter, sons_lettres, lire, ecrire). Une application peut en porter plusieurs.
 extends RefCounted
 
 const PinConfig := preload("res://scripts/pin_config.gd")
@@ -26,15 +31,21 @@ const APPLIS := [
 	{"id": "ballons", "nom_cle": "bureau_jeu_ballons", "description_cle": "logitheque_desc_ballons",
 		"couleur": Color(0.90, 0.30, 0.40), "scene": "res://scenes/ballons.tscn", "categorie": "souris",
 		"etiquettes": ["souris", "compter"]},
+	# (03-12) Les ballons-mots — jeu AUTONOME (patron du puzzle) : il vit entier dans
+	# res://jeux_integres/ballons_mots/. Icône des Ballons en attendant la sienne.
+	{"id": "ballons_mots", "nom_cle": "bureau_jeu_ballons_mots", "description_cle": "logitheque_desc_ballons_mots",
+		"couleur": Color(0.95, 0.45, 0.25), "scene": "res://jeux_integres/ballons_mots/scenes/ballons_mots.tscn",
+		"categorie": "souris", "picto": "ballons", "etiquettes": ["souris", "lecture", "mots"],
+		"competences": ["comprendre", "lire"]},
 	{"id": "lettres", "nom_cle": "bureau_jeu_lettres", "description_cle": "logitheque_desc_lettres",
 		"couleur": Color(0.25, 0.75, 0.50), "scene": "res://scenes/lettres.tscn", "categorie": "clavier",
-		"etiquettes": ["clavier", "lecture"]},
+		"etiquettes": ["clavier", "lecture"], "competences": ["sons_lettres", "ecrire"]},
 	{"id": "mots", "nom_cle": "bureau_jeu_mots", "description_cle": "logitheque_desc_mots",
 		"couleur": Color(0.95, 0.55, 0.15), "scene": "res://scenes/mots.tscn", "categorie": "clavier",
-		"etiquettes": ["clavier", "lecture", "vocabulaire"]},
+		"etiquettes": ["clavier", "lecture", "vocabulaire"], "competences": ["ecrire", "lire"]},
 	{"id": "chasse", "nom_cle": "bureau_jeu_chasse", "description_cle": "logitheque_desc_chasse",
 		"couleur": Color(0.75, 0.35, 0.75), "scene": "res://scenes/chasse.tscn", "categorie": "clavier",
-		"etiquettes": ["clavier", "souris"]},
+		"etiquettes": ["clavier", "souris"], "competences": ["sons_lettres"]},
 	{"id": "pousse", "nom_cle": "bureau_jeu_pousse", "description_cle": "logitheque_desc_pousse",
 		"couleur": Color(0.60, 0.45, 0.25), "scene": "res://scenes/pousse_pollen.tscn", "categorie": "clavier",
 		"etiquettes": ["clavier", "logique"]},
@@ -48,7 +59,7 @@ const APPLIS := [
 		"categorie": "souris", "etiquettes": ["souris", "logique", "images"]},
 	{"id": "classeur", "nom_cle": "bureau_app_classeur", "description_cle": "logitheque_desc_classeur",
 		"couleur": Color(0.90, 0.40, 0.45), "scene": "res://scenes/classeur.tscn", "categorie": "",
-		"etiquettes": ["communication"]},
+		"etiquettes": ["communication"], "competences": ["nommer"]},
 	{"id": "tele", "nom_cle": "bureau_app_tele", "description_cle": "logitheque_desc_tele",
 		"couleur": Color(0.45, 0.40, 0.85), "scene": "res://scenes/tele.tscn", "categorie": "", "web": false,
 		"etiquettes": ["vidéo"]},

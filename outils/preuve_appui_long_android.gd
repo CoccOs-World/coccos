@@ -127,6 +127,9 @@ func _derouler() -> void:
 	print("=== PREUVE APPUI LONG AU DOIGT (bureau, mode tactile) ===")
 	print("  user:// = %s" % OS.get_user_data_dir())
 	PinConfig.ecrire_option("interface", "mode_tactile", true)
+	# (03-12) Sur Android la barre de texte du bureau est coupee par defaut : la preuve, jouee sur PC, le dit
+	# explicitement — sinon la barre occupe le haut du bureau, et le point « a cote » (1200, 60) tombe dessus.
+	PinConfig.ecrire_option("interface", "barre_bureau", false)
 	var bureau := await _monter_bureau()
 	var icones := _icones(bureau)
 	var dossier: Control = _icone(bureau, "clavier")

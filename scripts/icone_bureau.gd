@@ -163,6 +163,10 @@ func _ready() -> void:
 		picto_ctrl.offset_bottom = -16
 	if not return_apres_image:
 		_btn.add_child(picto_ctrl)
+	else:
+		# Une image remplace le pictogramme : il n'entre pas dans l'arbre, il faut donc le libérer
+		# ici — sinon chaque icône-image en laisse un orphelin (fuite vue à la fermeture, 05-12).
+		picto_ctrl.free()
 
 	# Libellé sous l'icône, blanc à contour sombre (lisible sur la prairie)
 	var libelle := Label.new()

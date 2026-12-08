@@ -48,6 +48,22 @@ func _ready() -> void:
 	_curseur = CurseurOS.new()
 	couche_curseur.add_child(_curseur)
 	_curseur.position = get_viewport().get_mouse_position()
+	_ouvrir_la_demandee()
+
+
+## Une vidéo demandée depuis la barre du bureau s'ouvre tout de suite (le mur
+## reste dessous : la fermer y ramène). Demande inconnue → le mur, simplement.
+func _ouvrir_la_demandee() -> void:
+	var demandee := Videotheque.a_ouvrir
+	Videotheque.a_ouvrir = ""
+	if demandee == "":
+		return
+	var videos: Array = [VIDEO_PAR_DEFAUT]
+	videos.append_array(Videotheque.lister())
+	for video in videos:
+		if video["nom"] == demandee:
+			_ouvrir_video.call_deferred(video)
+			return
 
 
 func _input(event: InputEvent) -> void:

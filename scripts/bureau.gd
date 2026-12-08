@@ -1,6 +1,8 @@
 ## Bureau de l'enfant — écran principal (remplace le dashboard à tuiles).
 ## Un vrai bureau d'ordinateur en miniature :
 ## - icônes d'applications sur le fond prairie (colonnes depuis le haut-gauche)
+## - barre de texte en haut : l'enfant écrit ce qu'il veut, les vignettes arrivent
+##   (le bureau pensé comme un classeur de communication — voir plus bas)
 ## - barre des tâches en bas : bouton Menu (étoile), horloge, roue crantée (adulte)
 ## - menu « boîte à icônes » : TOUTES les applications en grille alphabétique
 ##   (fenêtre CoccOs au-dessus de la barre — l'icône est le geste de notre époque)
@@ -28,6 +30,14 @@ const Migration := preload("res://scripts/migration.gd")
 const Voix := preload("res://scripts/voix.gd")
 const Lancement := preload("res://scripts/lancement.gd")
 const Android := preload("res://scripts/android.gd")
+const BarreBureau := preload("res://scripts/barre/barre_bureau.gd")
+const IndexBarre := preload("res://scripts/barre/index_barre.gd")
+const Reussites := preload("res://scripts/commun/reussites.gd")
+const Banque := preload("res://scripts/classeur/banque.gd")
+const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
+const Videotheque := preload("res://scripts/tele/videotheque.gd")
+const Tele := preload("res://scripts/tele/tele.gd")
+const ClavierVirtuel := preload("res://scripts/clavier/clavier_virtuel.gd")
 
 ## Registre des applications du bureau (id = pictogramme, sauf "picto" fourni).
 ## "scene" = lancée directement ; "fenetre" = ouvre la fenêtre-catégorie du même
@@ -90,6 +100,10 @@ var _couche_bulle: CanvasLayer  # au-dessus des effets (5), sous le curseur (10)
 var _appui_sur_bureau := false  # le dernier appui gauche est tombé sur le bureau nu
 var _doigt_sur_bouton := false  # le doigt posé l'a été sur l'un d'eux : brut jusqu'au relâché
 var _croix_ecartees: Array = []  # croix sous la pointe, écartées le temps de l'appui (A2)
+var _barre: PanelContainer = null  # la barre de texte du haut (null = l'adulte l'a retirée)
+## Place prise en haut par la barre de texte (0 sans elle) : les icônes commencent dessous.
+var hauteur_bandeau := 0
+var _clavier_barre: Control = null  # clavier dessiné monté pour la barre (mode tactile)
 
 
 func _ready() -> void:
@@ -111,7 +125,9 @@ func _ready() -> void:
 			get_tree().change_scene_to_file.call_deferred(fiche["scene"])
 			return
 	_appliquer_fond_bureau()
+	hauteur_bandeau = BarreBureau.HAUTEUR_REPOS if BarreBureau.voulue() else 0
 	_creer_icones()
+	_creer_barre_texte()
 	_creer_barre_taches()
 	_mettre_a_jour_horloge()
 	_creer_curseur_et_effets()
@@ -337,6 +353,10 @@ func _recouvert(noeud: Node, point: Vector2) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# Lancement direct (--app) : le bureau passe la main AVANT d'avoir créé son curseur. Un
+	# mouvement de souris arrivé dans l'intervalle n'a rien à déplacer (erreur vue le 05-12).
+	if _curseur == null:
+		return
 	# Échap ferme la boîte à icônes si elle est ouverte (avant tout le reste)
 	if _menu != null and event.is_action_pressed("ui_cancel"):
 		_fermer_menu()
@@ -346,6 +366,12 @@ func _input(event: InputEvent) -> void:
 		_fermer_bulle()
 		get_viewport().set_input_as_handled()
 		return
+	# Les lettres tapées sur le bureau (clavier physique ou dessiné) vont dans la barre de texte
+	if _barre != null and _menu == null and _bulle == null and event is InputEventKey:
+		var fenetre_racine := get_viewport()  # lue AVANT : Entrée peut ouvrir un jeu, et le bureau quitte alors l'arbre
+		if _barre.saisir(event):
+			fenetre_racine.set_input_as_handled()
+			return
 	# DOIGT (Android) — la coccinelle se pose AU TOUCHER, pas seulement au glissé.
 	# Godot ne fabrique, pour un tap, qu'un clic souris émulé : aucun mouvement. Le
 	# curseur, qui ne suivait que les mouvements, restait donc là où il était. On le
@@ -492,13 +518,16 @@ func _creer_icones() -> void:
 		icone.picto = appli.get("picto", "")
 		icone.chemin_image = appli.get("image", "")
 		icone.est_dossier = appli.has("fenetre")  # catégorie = icône dossier
+		# Sous la barre de texte, les rangées se resserrent un peu pour tenir au-dessus de la barre des tâches
+		var pas_rangee := 170 if hauteur_bandeau > 0 else 178
 		@warning_ignore("integer_division")
-		icone.position = Vector2(30 + (i / par_colonne) * 180, 26 + (i % par_colonne) * 178)
+		icone.position = Vector2(30 + (i / par_colonne) * 180, 26 + hauteur_bandeau + (i % par_colonne) * pas_rangee)
 		# Place choisie par l'enfant (glisser-déposer) — sinon disposition par défaut
 		if ranges.has(icone.id):
 			icone.position = ranges[icone.id]
 		elif _places_courantes.has(icone.id):
 			icone.position = _places_courantes[icone.id]
+		icone.position.y = maxf(icone.position.y, float(hauteur_bandeau))  # jamais sous la barre de texte
 		icone.limite_basse = hauteur_barre
 		# Au doigt, un doigt qui dérive doit rester un tap : seul l'appui long soulève
 		icone.deplacable = true
@@ -526,6 +555,12 @@ func _creer_icones() -> void:
 func _memoriser_place_icone(id: String, ou: Vector2) -> void:
 	if id == _icone_rangee:
 		return  # lâchée sur un dossier : elle quitte le bureau
+	if ou.y < hauteur_bandeau:
+		# Posée sous la barre de texte : elle se range juste dessous
+		ou.y = hauteur_bandeau
+		for icone in _icones:
+			if is_instance_valid(icone) and icone.id == id:
+				icone.position = ou
 	var ranges: Dictionary = PinConfig.lire_option("bureau", "places_icones", {})
 	ranges[id] = ou
 	PinConfig.ecrire_option("bureau", "places_icones", ranges)
@@ -592,6 +627,8 @@ func _reconstruire_bureau(categorie: String) -> void:
 			icone.queue_free()
 	_icones.clear()
 	_creer_icones()
+	if _barre != null:
+		_barre.oublier_l_index()  # le bureau a changé : la barre relira ses vignettes
 	var fenetre: Control = _fenetres_ouvertes.get(categorie)
 	if fenetre == null or not is_instance_valid(fenetre):
 		return
@@ -645,6 +682,124 @@ func _lancer_jeu(id: String) -> void:
 		get_tree().change_scene_to_file(jeu["scene"])
 
 
+# --- La barre de texte : écrire pour demander ----------------------------------
+# « On doit penser le bureau comme un classeur de communication » (Freddy,
+# 03-12) : tout ce qui est sur le bureau est une vignette — une image, son mot
+# écrit, sa voix — et l'écrire, c'est la demander. La barre (scripts/barre/
+# barre_bureau.gd) reçoit les lettres tapées sur le bureau et montre les
+# vignettes qui commencent ainsi ; le bureau lui fournit l'index et DONNE ce
+# qui est demandé. Spec : DOCS/specs/spec-barre-du-bureau.md.
+
+func _creer_barre_texte() -> void:
+	if hauteur_bandeau == 0:
+		return
+	_barre = BarreBureau.new()
+	_barre.fournisseur = _vignettes_barre
+	_barre.demandee.connect(_sur_demande_barre)
+	_barre.touchee.connect(_basculer_clavier_barre)
+	add_child(_barre)
+
+
+## L'index de la barre : les applications et dossiers du bureau de l'enfant
+## (jamais ce qui est derrière le code de l'adulte), les vignettes du classeur,
+## les vidéos de Ma télé. Une application répond à son nom, à ses étiquettes et
+## aux mots que la langue lui donne (texte « barre_mots_<id> »).
+func _vignettes_barre() -> Array:
+	var liste := []
+	var vus := {}
+	var applis := _applis_bureau()
+	applis.append_array(_toutes_les_applis())
+	for appli in applis:
+		var id: String = appli["id"]
+		if vus.has(id):
+			continue
+		vus[id] = true
+		var de_plus: Array = []
+		if not appli.has("fenetre") and not Registre.appli(id).is_empty():
+			de_plus = Registre.etiquettes_de(id)
+		var cle_mots := "barre_mots_" + id
+		var mots := Lang.t(cle_mots)
+		if mots != cle_mots:
+			de_plus.append_array(mots.split(",", false))
+		liste.append(IndexBarre.vignette("appli", id, Lang.t(appli["nom_cle"]), de_plus, {
+			"couleur": appli["couleur"], "picto": appli.get("picto", ""),
+			"image": appli.get("image", ""), "dossier": appli.has("fenetre")}))
+	# Les vignettes de la bibliothèque : chacune répond à son mot et à tous ses tags
+	# (écrire « repas » fait venir tout le repas ; l'image est lue à l'affichage)
+	var mots_vus := {}
+	for fiche in Bibliotheque.vignettes():
+		mots_vus[IndexBarre.normaliser(fiche["mot"])] = true
+		liste.append(IndexBarre.vignette("mot", "mot:" + String(fiche["id"]), fiche["mot"], fiche["tags"],
+			{"vignette": fiche["id"]}))
+	# Puis le classeur personnel de l'enfant (ses propres vignettes), pour les mots que la
+	# bibliothèque n'a pas encore
+	var banque: RefCounted = Banque.charger()
+	for id_vignette in banque.ids_vignettes():
+		var mot: String = banque.mot(id_vignette).strip_edges()
+		var cle := IndexBarre.normaliser(mot)
+		if cle == "" or mots_vus.has(cle):
+			continue
+		mots_vus[cle] = true
+		liste.append(IndexBarre.vignette("mot", "perso:%d" % id_vignette, mot, [],
+			{"banque": banque, "banque_id": id_vignette}))
+	# Les vidéos de Ma télé (si la télé existe ici et que l'adulte l'a laissée sur le bureau)
+	var tele: Dictionary = Registre.appli("tele")
+	if not tele.is_empty() and Registre.existe_ici(tele) and Registre.est_active("tele"):
+		var videos: Array = [Tele.VIDEO_PAR_DEFAUT]
+		videos.append_array(Videotheque.lister())
+		for video in videos:
+			liste.append(IndexBarre.vignette("video", "video:" + String(video["nom"]), video["nom"], [],
+				{"texture": video.get("vignette"), "video": video["nom"]}))
+	return liste
+
+
+## L'enfant a pris une vignette de la barre : le bureau donne. Le journal des
+## réussites note qu'un mot a été écrit (entier ou commencé) et qu'une chose a
+## été obtenue — jamais ce qui a été écrit.
+func _sur_demande_barre(fiche: Dictionary, mot_complet: bool) -> void:
+	Reussites.noter("bureau", "ecrire", 2 if mot_complet else 1)
+	_fermer_clavier_barre()
+	match fiche["type"]:
+		"appli":
+			Reussites.noter("bureau", "demander", 1)
+			_ouvrir_par_id(fiche["id"])
+		"video":
+			Reussites.noter("bureau", "demander", 1)
+			Videotheque.a_ouvrir = fiche["video"]
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			get_tree().change_scene_to_file(Registre.appli("tele")["scene"])
+		# "mot" : la barre l'a déjà dit et fait rebondir — rien à ouvrir
+
+
+## Ouvre l'application ou le dossier de cet id, qu'il soit sur le bureau ou
+## rangé dans un dossier.
+func _ouvrir_par_id(id: String) -> void:
+	for appli in _applis_bureau():
+		if appli["id"] == id:
+			_lancer_appli(id)
+			return
+	_lancer_jeu(id)
+
+
+## Au doigt (mode tactile) : toucher le champ fait monter le clavier dessiné des
+## jeux de lettres — il injecte de vraies touches, que la barre reçoit comme
+## les autres. Retoucher le champ le range.
+func _basculer_clavier_barre() -> void:
+	if not Tactile.actif():
+		return
+	if _clavier_barre != null:
+		_fermer_clavier_barre()
+		return
+	_clavier_barre = ClavierVirtuel.new()
+	add_child(_clavier_barre)
+
+
+func _fermer_clavier_barre() -> void:
+	if _clavier_barre != null and is_instance_valid(_clavier_barre):
+		_clavier_barre.queue_free()
+	_clavier_barre = null
+
+
 # --- Fenêtres-catégories ------------------------------------------------------
 
 ## Ouvre (ou remet devant) la fenêtre d'une catégorie, avec ses icônes de jeux.
@@ -685,6 +840,7 @@ func _remplir_fenetre(fenetre: Control, id: String) -> void:
 		icone.id = jeu["id"]
 		icone.nom = Lang.t(jeu["nom_cle"])
 		icone.couleur = jeu["couleur"]
+		icone.picto = jeu.get("picto", "")
 		# Au doigt, un doigt qui dérive doit rester un tap : seul l'appui long soulève
 		icone.rangeable = true
 		icone.par_appui_long = Tactile.actif()

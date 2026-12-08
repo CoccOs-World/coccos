@@ -1,0 +1,97 @@
+id;image;mot;tags;nature;paquet;auteur;licence
+soif;soif;soif;besoins, boire, eau;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+faim;faim;faim;besoins, manger, repas;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+aide;aide;aide;essentiels, besoins, aider, s'il te plaît;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+stop;stop;stop;besoins, arrêter, non;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+dodo;dodo;dodo;besoins, fatigué, dormir, sommeil, nuit;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+mal;mal;mal;besoins, douleur, bobo;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pause;pause;pause;besoins, repos;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+content;content;content;émotions, météo, joyeux, joie, heureux, soleil;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+colere;colere;en colère;émotions, météo, fâché, pas content, orage;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+triste;triste;triste;émotions, météo, tristesse, chagrin, pluie;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+calme;calme;calme;émotions, météo, tranquille, serein;ressenti;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pomme;pomme;pomme;repas, aliments, fruits;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+guimauve;guimauve;guimauve;repas, aliments, bonbons, chamallow;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pate-igname;pate-igname;pâte d'igname;repas, aliments, igname;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+verre;verre;verre;repas, ustensiles, cuisine, eau, boire;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+cuillere;cuillere;cuillère;repas, ustensiles, cuisine, couverts, manger;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+fourchette;fourchette;fourchette;repas, ustensiles, cuisine, couverts, manger;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+couteau;couteau;couteau;repas, ustensiles, cuisine, couverts, couper;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+assiette;assiette;assiette;repas, ustensiles, cuisine, manger;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+biberon;biberon;biberon;repas, ustensiles, lait, boire, bébé;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+casserole;casserole;casserole;repas, ustensiles, cuisine, cuire;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+clementine;clementine;clémentine;repas, aliments, fruits, orange, mandarine;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+banane;banane;banane;repas, aliments, fruits;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+fraise;fraise;fraise;repas, aliments, fruits;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+framboise;framboise;framboise;repas, aliments, fruits;chose;repas;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+manger;manger;manger;repas, actions, mange, faim, cuillère;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+boire;boire;boire;repas, actions, bois, soif, verre, eau;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+laver-mains;laver-mains;se laver les mains;toilette, actions, laver, mains, savon, eau;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+brosse-a-dents;brosse-a-dents;brosse à dents;toilette, dents, brosser, laver;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+toilettes;toilettes;toilettes;toilette, wc, pipi, caca, cabinet;lieu;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+papier-toilette;papier-toilette;papier toilette;toilette, wc, papier, essuyer;chose;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+savon;savon;savon;toilette, laver, mousse, mains;chose;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+serviette;serviette;serviette;toilette, essuyer, sécher, bain;chose;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+bain;bain;bain;toilette, baignoire, laver, mousse;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+douche;douche;douche;toilette, laver, eau;chose;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+dentifrice;dentifrice;dentifrice;toilette, dents, brosser;chose;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+se-brosser-les-dents;se-brosser-les-dents;se brosser les dents;toilette, actions, dents, brosser, laver;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+se-coiffer;se-coiffer;se coiffer;toilette, actions, cheveux, brosse, peigne;action;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+s-habiller;s-habiller;s'habiller;toilette, actions, habits, vêtements, gilet;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+se-moucher;se-moucher;se moucher;toilette, actions, nez, mouchoir, rhume;action;toilette;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+main;main;main;corps, mains, doigts;chose;corps;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pied;pied;pied;corps, pieds, orteils;chose;corps;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+ventre;ventre;ventre;corps, mal au ventre, bidon;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+bouche;bouche;bouche;corps, visage, dents, parler;chose;corps;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+nez;nez;nez;corps, visage, sentir;chose;corps;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+je;je;je;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+tu;tu;tu;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+veux;veux;veux;essentiels;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+veux-pas;veux-pas;veux pas;essentiels;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+oui;oui;oui;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+non;non;non;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+encore;encore;encore;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+fini;fini;fini;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+attendre;attendre;attendre;essentiels;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+assis;assis;assis;essentiels;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pas-disponible;pas-disponible;pas disponible;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+bonnet;bonnet;bonnet;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+casquette;casquette;casquette;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+chapeau;chapeau;chapeau;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+tee-shirt;tee-shirt;tee-shirt;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+chemise;chemise;chemise;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pull;pull;pull;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+manteau;manteau;manteau;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+veste;veste;veste;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pantalon;pantalon;pantalon;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+jupe;jupe;jupe;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+short;short;short;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+robe;robe;robe;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+chaussures;chaussures;chaussures;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+bottes;bottes;bottes;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+sandales;sandales;sandales;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+chaussettes;chaussettes;chaussettes;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+echarpe;echarpe;écharpe;habits;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+rouge;rouge;rouge;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+orange;orange;orange;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+jaune;jaune;jaune;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+vert;vert;vert;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+bleu;bleu;bleu;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+violet;violet;violet;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+rose;rose;rose;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+marron;marron;marron;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+noir;noir;noir;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+blanc;blanc;blanc;couleurs;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+crayon;crayon;crayon;dessin;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+feutre;feutre;feutre;dessin;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+craie;craie;craie;dessin;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+pinceau;pinceau;pinceau;dessin;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+peinture;peinture;peinture;dessin;chose;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+jouer;jouer;jouer;école;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+ranger;ranger;ranger;école;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+classe;classe;classe;école;lieu;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+recreation;recreation;récréation;école;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+travailler;travailler;travailler;école;action;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+apres;apres;après;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+tres-bien;tres-bien;très bien;essentiels;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0
+quelle-couleur;quelle-couleur;quelle couleur ?;couleurs;petit mot;essentiel;Gemini (touche artistique) · Claude (orchestration) · Seedfrid (direction);CC BY 4.0

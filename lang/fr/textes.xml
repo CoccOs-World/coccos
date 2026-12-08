@@ -13,6 +13,7 @@
 	<texte cle="bureau_dossier_vide">Ce dossier est vide.</texte>
 	<texte cle="bureau_jeu_decouverte">Découverte</texte>
 	<texte cle="bureau_jeu_ballons">Les ballons</texte>
+	<texte cle="bureau_jeu_ballons_mots">Les ballons-mots</texte>
 	<texte cle="bureau_jeu_lettres">Les lettres</texte>
 	<texte cle="bureau_jeu_mots">Les mots</texte>
 	<texte cle="bureau_jeu_chasse">La chasse</texte>
@@ -23,6 +24,25 @@
 	<texte cle="bureau_app_dessin">Dessin</texte>
 	<texte cle="bureau_app_gcompris">GCompris</texte>
 	<texte cle="bureau_app_maths">Les maths</texte>
+
+	<!-- ═══ Barre de texte du bureau : les mots qui font venir chaque vignette ═══
+	     En plus de son nom et de ses étiquettes. Séparés par des virgules ; majuscules,
+	     accents et pluriel ne comptent pas (« jeu » répond aussi à « jeux »). -->
+	<texte cle="barre_mots_souris">dossier</texte>
+	<texte cle="barre_mots_clavier">dossier</texte>
+	<texte cle="barre_mots_pointeur">jeu, jouer, souris, étoile</texte>
+	<texte cle="barre_mots_ballons">jeu, jouer, ballon, compter, chiffre</texte>
+	<texte cle="barre_mots_ballons_mots">jeu, jouer, ballon, mot, lire, image</texte>
+	<texte cle="barre_mots_lettres">jeu, jouer, lettre, écrire, alphabet</texte>
+	<texte cle="barre_mots_mots">jeu, jouer, mot, écrire</texte>
+	<texte cle="barre_mots_chasse">jeu, jouer, lettre, bulle</texte>
+	<texte cle="barre_mots_pousse">jeu, jouer, pollen, abeille, fleur</texte>
+	<texte cle="barre_mots_puzzle">jeu, jouer, puzzle, image, pièce</texte>
+	<texte cle="barre_mots_classeur">parler, dire, mot, image, vignette</texte>
+	<texte cle="barre_mots_tele">télévision, vidéo, film, regarder, dessin animé</texte>
+	<texte cle="barre_mots_tuxpaint">dessiner, peinture, peindre, crayon</texte>
+	<texte cle="barre_mots_gcompris">jeu, jouer, apprendre</texte>
+	<texte cle="barre_mots_tuxmath">jeu, jouer, calcul, compter, chiffre</texte>
 
 	<!-- ═══ Écran « Bientôt disponible » ═══ -->
 	<texte cle="placeholder_message">Bientôt disponible :)</texte>
@@ -86,6 +106,8 @@
 	<texte cle="interface_pin_eteindre">Protéger le bouton éteindre par le code PIN</texte>
 	<texte cle="interface_mode_tactile">Mode écran tactile (appui long = clic droit, clavier virtuel)</texte>
 	<texte cle="interface_menu_contextuel">Menu du bureau (mode tactile : appui long à côté des icônes)</texte>
+	<texte cle="interface_barre_bureau">Barre de texte du bureau (l'enfant écrit, les vignettes arrivent)</texte>
+	<texte cle="interface_barre_voix_lettres">La voix dit chaque lettre tapée dans la barre</texte>
 	<texte cle="interface_bouton_volume">Bouton de volume pour l'enfant (barre des tâches)</texte>
 	<texte cle="interface_bureau_telephone">📱 Choisir le bureau du téléphone (mode kiosque)…</texte>
 
@@ -154,6 +176,7 @@
 	<texte cle="logitheque_titre_externes">Applications externes</texte>
 	<texte cle="logitheque_desc_pointeur">Découverte — explorer la souris librement</texte>
 	<texte cle="logitheque_desc_ballons">Les ballons — viser, cliquer, compter</texte>
+	<texte cle="logitheque_desc_ballons_mots">Les ballons-mots — écouter un mot, trouver son image, puis le lire</texte>
 	<texte cle="logitheque_desc_lettres">Les lettres — taper, voir et entendre les lettres</texte>
 	<texte cle="logitheque_desc_mots">Les mots — recopier les mots du classeur et de la famille</texte>
 	<texte cle="logitheque_desc_chasse">La chasse — attraper les lettres au clavier ou à la souris</texte>

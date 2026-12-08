@@ -47,3 +47,9 @@ installable_android/
 outils/piper_gdextension/extension_api.json
 outils/piper_gdextension/gdextension_interface.h
 outils/piper_gdextension/gdextension_interface.json
+
+# Bibliothèque de vignettes : seuls les images préparées et les CSV vont au dépôt public ;
+# les originaux, planches de contrôle et références de personnage restent sur le poste.
+classeur/bibliotheque/sources/
+classeur/bibliotheque/planches/
+classeur/bibliotheque/references/
