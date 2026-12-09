@@ -45,6 +45,13 @@ const Dossier := preload("res://v2/scripts/bureau/dossier_v2.gd")
 const Retour := preload("res://v2/scripts/bureau/retour_v2.gd")
 const CurseurOS := preload("res://scripts/effets/curseur.gd")
 const ModeParent := preload("res://v2/scripts/mode_parent.gd")
+const BarreTexte := preload("res://v2/scripts/bureau/barre_texte_v2.gd")
+const IndexBarre := preload("res://scripts/barre/index_barre.gd")
+const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
+const Tactile := preload("res://scripts/tactile.gd")
+const ClavierVirtuel := preload("res://scripts/clavier/clavier_virtuel.gd")
+const Videotheque := preload("res://scripts/tele/videotheque.gd")
+const Tele := preload("res://scripts/tele/tele.gd")
 ## Le bandeau du mode parent (DOCS/CDC_mode_parent_pictos.md) : sa couleur, qu'on ne confonde jamais.
 const COULEUR_PARENT := Color(0.86, 0.42, 0.16)  # donnée
 
@@ -76,6 +83,9 @@ var curseur: Node2D
 var _point_curseur := Vector2.ZERO
 var _souris_dans_fenetre := true
 var _reconstruction_prevue := false
+## La barre de texte du haut (null si l'adulte l'a retirée) et le clavier dessiné monté pour elle.
+var barre_texte: Control = null
+var _clavier_barre: Control = null
 var bandeau_parent: PanelContainer
 var _texte_parent: Label
 
@@ -124,6 +134,7 @@ func _construire() -> void:
 	icones.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	icones.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(icones)
+	_poser_barre_texte()
 	repere = Panel.new()
 	repere.name = "repere_case"
 	repere.visible = false
@@ -323,6 +334,8 @@ func _ranger(id: String, categorie: String) -> void:
 ## Les icônes et les fenêtres de dossier ouvertes suivent le rangement.
 func _apres_rangement() -> void:
 	poser_icones.call_deferred()
+	if barre_texte:
+		barre_texte.oublier_l_index()
 	for fid in couche.ids():
 		var contenu: Control = couche.fenetre(fid).corps.get_child(0)
 		if contenu.has_method("redessiner") and contenu.get("categorie") != null:
@@ -343,7 +356,11 @@ func _oublier_place(id: String) -> void:
 
 ## La zone du bureau : l'écran moins la barre des tâches (de quelque côté qu'elle soit).
 func zone_bureau() -> Rect2:
-	return BarreTaches.zone(size)
+	var z := BarreTaches.zone(size)
+	if BarreTexte.voulue():  # les icônes commencent sous la barre de texte
+		z.position.y += BarreTexte.HAUTEUR_REPOS
+		z.size.y = maxf(0.0, z.size.y - BarreTexte.HAUTEUR_REPOS)
+	return z
 
 
 ## Le coin haut-gauche de la zone du bureau (décalé si la barre est en haut ou à gauche).
@@ -485,6 +502,92 @@ func _input(event: InputEvent) -> void:
 		if curseur:
 			curseur.position = _point_curseur
 			curseur.pulser()
+
+
+# Les lettres tapées sur le bureau (qu'aucune fenêtre n'a prises) vont dans la barre de texte.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if barre_texte and event is InputEventKey and barre_texte.saisir(event):
+		get_viewport().set_input_as_handled()
+
+
+# --- La barre de texte : écrire pour demander ------------------------------------------------------
+
+## En haut de la zone du bureau, d'un bord à l'autre (sous la barre des tâches si elle est en haut).
+func _poser_barre_texte() -> void:
+	barre_texte = null
+	if not BarreTexte.voulue():
+		return
+	barre_texte = BarreTexte.new()
+	barre_texte.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	var z := BarreTaches.zone(Vector2(1000, 1000))  # seuls les retraits comptent ici
+	barre_texte.offset_left = z.position.x + BarreTexte.MARGE
+	barre_texte.offset_right = -(1000.0 - z.end.x) - BarreTexte.MARGE
+	barre_texte.offset_top = z.position.y + 10.0
+	barre_texte.fournisseur = vignettes_barre
+	barre_texte.demandee.connect(_sur_demande_barre)
+	barre_texte.touchee.connect(_basculer_clavier_barre)
+	add_child(barre_texte)
+
+
+## Ce que l'enfant peut demander en l'écrivant : Pictos, les dossiers et les jeux de son bureau (jamais
+## les réglages de l'adulte), les pictos de la bibliothèque (par leur mot et leurs tags), les vidéos.
+func vignettes_barre() -> Array:
+	var liste := []
+	var vus := {}
+	var apps: Array = Apps.du_bureau()
+	for cat in Registre.CATEGORIES:
+		apps.append_array(Apps.du_dossier(cat))
+	for a: Dictionary in apps:
+		var id: String = a["id"]
+		if vus.has(id) or id == REGLAGES["id"]:
+			continue
+		vus[id] = true
+		var de_plus: Array = []
+		if a.get("genre", "") == "jeu":
+			de_plus = Registre.etiquettes_de(id)
+		liste.append(IndexBarre.vignette("appli", id, _titre(id), de_plus, {"app": a}))
+	for fiche in Bibliotheque.vignettes():
+		liste.append(IndexBarre.vignette("mot", "mot:" + String(fiche["id"]), Langues.mot(fiche["id"]), fiche["tags"],
+			{"vignette": fiche["id"]}))
+	var tele: Dictionary = Registre.appli("tele")
+	if not tele.is_empty() and Registre.existe_ici(tele) and Registre.est_active("tele"):
+		var videos: Array = [Tele.VIDEO_PAR_DEFAUT]
+		videos.append_array(Videotheque.lister())
+		for video in videos:
+			liste.append(IndexBarre.vignette("video", "video:" + String(video["nom"]), video["nom"], [],
+				{"texture": video.get("vignette"), "video": video["nom"]}))
+	return liste
+
+
+## L'enfant a pris une vignette : le bureau donne. Un picto ouvre sa fiche dans Pictos (Freddy,
+## 09/12 : « il faudrait que la fiche s'affiche quand je clique ou tape dessus »).
+func _sur_demande_barre(fiche: Dictionary, _mot_complet: bool) -> void:
+	_fermer_clavier_barre()
+	match fiche["type"]:
+		"appli":
+			ouvrir(fiche["id"])
+		"mot":
+			ouvrir("pictos", {"fiche": fiche["vignette"]})
+		"video":
+			Videotheque.a_ouvrir = fiche["video"]
+			ouvrir("tele")
+
+
+## Au doigt : toucher le champ fait monter le clavier dessiné ; le retoucher le range.
+func _basculer_clavier_barre() -> void:
+	if not Tactile.actif():
+		return
+	if _clavier_barre != null:
+		_fermer_clavier_barre()
+		return
+	_clavier_barre = ClavierVirtuel.new()
+	add_child(_clavier_barre)
+
+
+func _fermer_clavier_barre() -> void:
+	if _clavier_barre != null and is_instance_valid(_clavier_barre):
+		_clavier_barre.queue_free()
+	_clavier_barre = null
 
 
 # --- Le mode parent -----------------------------------------------------------------------------

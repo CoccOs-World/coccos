@@ -150,7 +150,7 @@ const TEXTES := {
 func construire() -> void:
 	# --- La barre de texte du bureau (V1 : scripts/barre/barre_bureau.gd) ---
 	section(t("barre_titre"), t("barre_aide"))
-	_oui_non("interface", "barre_bureau", not OS.has_feature("android"))
+	_oui_non("interface", "barre_bureau", not OS.has_feature("android"), true)  # le bureau V2 pose ou retire la barre
 	_oui_non("interface", "barre_voix_lettres", true)
 
 	# --- La barre des tâches : le bureau V2 se reconstruit (le bouton apparaît / disparaît) ---

@@ -16,7 +16,7 @@ const CHEMIN := "res://v2/scripts/reglages/panneau_bureau_v2.gd"
 
 ## [section, clé, défaut de la V1, le bureau V2 se reconstruit ?]
 const CLES := [
-	["interface", "barre_bureau", null, false],
+	["interface", "barre_bureau", null, true],  # (09/12) le bureau V2 pose ou retire sa barre de texte
 	["interface", "barre_voix_lettres", true, false],
 	["interface", "bouton_volume", true, true],
 	["interface", "eteindre_sous_pin", false, true],
