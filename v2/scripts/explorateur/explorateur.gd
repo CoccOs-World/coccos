@@ -27,6 +27,10 @@ const PinConfig := preload("res://scripts/pin_config.gd")
 const Source := preload("res://v2/scripts/explorateur/source_pictos.gd")
 const Navigation := preload("res://v2/scripts/explorateur/navigation.gd")
 const Fiche := preload("res://v2/scripts/explorateur/fiche_v2.gd")
+const ModeParent := preload("res://v2/scripts/mode_parent.gd")
+const CreerFiche := preload("res://v2/scripts/explorateur/creer_fiche_v2.gd")
+const ObtenirPictos := preload("res://v2/scripts/explorateur/obtenir_pictos_v2.gd")
+const Famille := preload("res://v2/scripts/fiches_famille.gd")
 
 ## Le bureau retient ce que la fenêtre montre.
 signal lieu_change(tag: String)
@@ -57,6 +61,13 @@ var _message: Label
 var _grille: GridContainer
 var _defilement: ScrollContainer
 var _zone: Control
+## Mode parent (DOCS/CDC_mode_parent_pictos.md) : la rangée de l'adulte, le choix de fiches, la vue
+## « Pictos retirées », et ce qui se pose par-dessus la grille (créer une fiche, obtenir des pictos).
+var _barre_parent: HFlowContainer
+var choix_actif := false
+var choisies: Array = []
+var vue_retirees := false
+var calque: Control = null
 
 
 func _ready() -> void:
@@ -64,6 +75,12 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
 	add_child(_creer_barre())
+	_barre_parent = HFlowContainer.new()
+	_barre_parent.name = "barre_parent"
+	_barre_parent.add_theme_constant_override("h_separation", 8)
+	_barre_parent.add_theme_constant_override("v_separation", 6)
+	add_child(_barre_parent)
+	add_to_group(ModeParent.GROUPE)
 	_message = Style.libelle("", 20, Style.ENCRE_2)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -354,10 +371,14 @@ func _rafraichir() -> void:
 	for b in [_retour, _suivant, _monter, _accueil]:
 		b.get_child(0).queue_redraw()  # la flèche grisée suit son bouton
 	_poser_chemin()
+	_poser_barre_parent()
 	_vider(_grille)
 	var texte := _champ.text
 	var resultat: Dictionary
-	if mode == "partout":
+	if vue_retirees:
+		resultat = {"dossiers": [], "fiches": Bibliotheque.masquees().filter(func(id: String) -> bool:
+			return not Bibliotheque.vignette(id).is_empty())}
+	elif mode == "partout":
 		resultat = source.chercher_partout(navigation.ici, texte)
 	elif Langues.plat(texte) != "":
 		resultat = source.filtrer(navigation.ici, texte)
@@ -380,6 +401,8 @@ func _rafraichir() -> void:
 			_dire_message(Langues.t("tape_plus"))
 		else:
 			_dire_message("")
+	elif vue_retirees:
+		_dire_message(Langues.t("parent_aucune_retiree") if vide else Langues.t("parent_vue_retirees"))
 	elif vide and Langues.plat(texte) != "":
 		_dire_message(Langues.t("rien_ici"))
 	elif vide:
@@ -411,9 +434,171 @@ func _carte_fiche(id: String) -> Control:
 	c.preparer(Bibliotheque.texture(id), Langues.mot(id), Bibliotheque.couleur(id), CARTE, 19, 6)
 	c.sur_deux_lignes()
 	c.set_meta("fiche", id)
-	c.touchee.connect(func() -> void: ouvrir_fiche(id, fiches_montrees))
-	c.gardee.connect(func() -> void: ouvrir_fiche(id, fiches_montrees))
+	c.touchee.connect(func() -> void:
+		if choix_actif:
+			basculer_choix(id)
+		else:
+			ouvrir_fiche(id, fiches_montrees))
+	c.gardee.connect(func() -> void:
+		if choix_actif:
+			basculer_choix(id)
+		else:
+			ouvrir_fiche(id, fiches_montrees))
+	if choix_actif and choisies.has(id):
+		_marquer(c, true)
 	return c
+
+
+# --- Le mode parent -------------------------------------------------------------------------
+
+func _sur_mode_parent(actif: bool) -> void:
+	if not is_inside_tree():
+		return
+	if not actif:
+		choix_actif = false
+		choisies.clear()
+		vue_retirees = false
+		fermer_calque()
+	_rafraichir()
+
+
+## La rangée de l'adulte (vide hors mode parent).
+func _poser_barre_parent() -> void:
+	_vider(_barre_parent)
+	_barre_parent.visible = ModeParent.actif()
+	if not _barre_parent.visible:
+		return
+	if choix_actif:
+		_bouton_parent("retirer", (Langues.t("parent_remettre") if vue_retirees else Langues.t("parent_retirer")) % choisies.size(),
+			remettre_choisies if vue_retirees else retirer_choisies, true).disabled = choisies.is_empty()
+		var famille := choisies.filter(func(id: String) -> bool: return Famille.est_de_la_famille(id))
+		if not vue_retirees and not famille.is_empty():
+			_bouton_parent("supprimer", Langues.t("parent_supprimer") % famille.size(), supprimer_choisies_famille)
+		_bouton_parent("fin_choix", Langues.t("parent_fin_choix"), func() -> void: choisir(false))
+		return
+	_bouton_parent("choisir", Langues.t("parent_choisir"), func() -> void: choisir(true))
+	if vue_retirees:
+		_bouton_parent("retour_jeu", Langues.t("parent_retour_pictos"), func() -> void: montrer_retirees(false))
+		return
+	_bouton_parent("creer", Langues.t("fiche_creer"), ouvrir_creation)
+	_bouton_parent("obtenir", Langues.t("obtenir_titre"), ouvrir_obtenir)
+	_bouton_parent("retirees", Langues.t("parent_retirees") % Bibliotheque.masquees().size(), func() -> void: montrer_retirees(true))
+
+
+func _bouton_parent(nom: String, texte: String, action: Callable, plein := false) -> Button:
+	var b := Style.bouton(texte, 18, plein)
+	b.name = nom
+	b.add_to_group(&"au_doigt")
+	b.pressed.connect(action)
+	_barre_parent.add_child(b)
+	return b
+
+
+## Entrer ou sortir du choix de fiches (cases cochées).
+func choisir(oui: bool) -> void:
+	choix_actif = oui and ModeParent.actif()
+	choisies.clear()
+	_rafraichir()
+
+
+func basculer_choix(id: String) -> void:
+	if choisies.has(id):
+		choisies.erase(id)
+	else:
+		choisies.append(id)
+	for c in _grille.get_children():
+		if c.get_meta("fiche", "") == id:
+			_marquer(c, choisies.has(id))
+	_poser_barre_parent()
+
+
+## Une fiche choisie : voilée, avec une coche.
+func _marquer(carte: Control, oui: bool) -> void:
+	var coche: Node = carte.get_node_or_null("coche")
+	if oui and coche == null:
+		var l := Style.libelle("✔", 40, Style.SUR_ACCENT)
+		l.name = "coche"
+		l.add_theme_constant_override("outline_size", 8)
+		l.add_theme_color_override("font_outline_color", Style.ACCENT)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		carte.add_child(l)
+	elif not oui and coche != null:
+		coche.queue_free()
+	carte.modulate = Color(1, 1, 1, 0.6) if oui else Color.WHITE  # donnée : voile de la fiche choisie
+
+
+## Retire du jeu les fiches choisies (rien n'est supprimé de la pictOthèque).
+func retirer_choisies() -> void:
+	Bibliotheque.masquer(choisies)
+	choisir(false)
+
+
+func remettre_choisies() -> void:
+	Bibliotheque.demasquer(choisies)
+	choisir(false)
+
+
+## Supprime pour de bon les fiches de la famille choisies (après le second appui).
+func supprimer_choisies_famille() -> void:
+	var b := _barre_parent.get_node_or_null("supprimer") as Button
+	if b != null and not b.has_meta("confirme"):
+		b.set_meta("confirme", true)
+		b.text = Langues.t("parent_reinit_confirmer")
+		return
+	for id in choisies.duplicate():
+		if Famille.est_de_la_famille(id):
+			Famille.supprimer(id)
+	recharger()
+	choisir(false)
+
+
+func montrer_retirees(oui: bool) -> void:
+	vue_retirees = oui
+	choix_actif = false
+	choisies.clear()
+	_rafraichir()
+
+
+## Après un téléchargement ou une fiche créée : la source relit les trois sources.
+func recharger() -> void:
+	source = Source.new()
+	navigation._source = source
+	if not source.existe(navigation.ici):
+		navigation.ici = ""
+	_rafraichir()
+
+
+func ouvrir_creation() -> void:
+	fermer_calque()
+	fermer_fiche()
+	var f: Control = CreerFiche.new()
+	f.dossier = navigation.ici
+	f.nom_dossier = source.nom(navigation.ici)
+	f.creee.connect(func(id: String) -> void:
+		fermer_calque()
+		recharger()
+		ouvrir_fiche(id, [id]))
+	f.annulee.connect(fermer_calque)
+	calque = f
+	_zone.add_child(f)
+
+
+func ouvrir_obtenir(catalogue: Dictionary = {}) -> void:
+	fermer_calque()
+	fermer_fiche()
+	var o: Control = ObtenirPictos.new()
+	o.catalogue = catalogue
+	o.fini.connect(func(_n: int) -> void: recharger())
+	o.ferme.connect(fermer_calque)
+	calque = o
+	_zone.add_child(o)
+
+
+func fermer_calque() -> void:
+	if is_instance_valid(calque):
+		calque.queue_free()
+	calque = null
 
 
 func _ajuster_colonnes() -> void:

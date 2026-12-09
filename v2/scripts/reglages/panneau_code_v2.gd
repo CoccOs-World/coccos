@@ -8,11 +8,24 @@
 ## Saisie au doigt sur le pavé de la fenêtre (le pavé du verrou des réglages) ou au clavier physique :
 ## chiffres (rangée du haut, même sans Maj sur AZERTY, ou pavé numérique), retour arrière, Entrée.
 ## Après un succès, la fenêtre reste ouverte, prête pour un autre changement.
+##
+## (09/12/2026, DOCS/CDC_mode_parent_pictos.md) La fenêtre devient « Sécurité » : en haut, « Passer en
+## mode parent » (les boutons d'administration apparaissent sur les écrans de l'enfant ; il se referme
+## seul après 10 minutes sans geste) ; dessous, le changement du code.
 extends "res://v2/scripts/reglages/panneau_base_v2.gd"
 
+const ModeParent := preload("res://v2/scripts/mode_parent.gd")
 const LONGUEUR_CODE := 4
 
 const TEXTES := {
+	"mode_parent": {"fr": "Mode parent", "en": "Parent mode", "es": "Modo padres"},
+	"mode_parent_aide": {"fr": "Les boutons de l'adulte apparaissent sur les écrans de l'enfant : choisir et retirer des pictos, créer une fiche, obtenir des pictos de la pictOthèque, réinitialiser ou verrouiller un dossier. Il se referme tout seul après 10 minutes sans geste.",
+		"en": "The grown-up's buttons appear on the child's screens: choose and remove pictures, create a card, get pictures from the pictOthèque, reset or lock a folder. It closes by itself after 10 minutes without a touch.",
+		"es": "Los botones del adulto aparecen en las pantallas del niño: elegir y retirar pictos, crear una ficha, obtener pictos de la pictOthèque, reiniciar o bloquear una carpeta. Se cierra solo tras 10 minutos sin tocar nada."},
+	"passer_parent": {"fr": "Passer en mode parent", "en": "Switch to parent mode", "es": "Pasar al modo padres"},
+	"terminer_parent": {"fr": "Terminer le mode parent", "en": "End parent mode", "es": "Terminar el modo padres"},
+	"parent_ouvert": {"fr": "Le mode parent est ouvert.", "en": "Parent mode is on.", "es": "El modo padres está activado."},
+	"changer_code": {"fr": "Changer le code PIN", "en": "Change the PIN code", "es": "Cambiar el código PIN"},
 	"nouveau": {"fr": "Choisissez un nouveau code", "en": "Choose a new code", "es": "Elija un código nuevo"},
 	"confirme": {"fr": "Confirmez le nouveau code", "en": "Confirm the new code", "es": "Confirme el código nuevo"},
 	"aide": {"fr": "4 chiffres. Ce code ouvre les réglages de l'adulte.",
@@ -37,10 +50,41 @@ var _titre: Label
 var _aide: Label
 var _points: Label
 var _message: Label
+var _etat_parent: Label
+
+
+## Ouvre le mode parent, ou le termine s'il est ouvert.
+func basculer_mode_parent() -> void:
+	if ModeParent.actif():
+		ModeParent.fermer()
+	else:
+		ModeParent.ouvrir()
+
+
+func _sur_mode_parent(_actif: bool) -> void:
+	if is_inside_tree():
+		_montrer_mode_parent()
+
+
+func _montrer_mode_parent() -> void:
+	var b := contenu.find_child("mode_parent", true, false) as Button
+	if b == null:
+		return
+	var ouvert := ModeParent.actif()
+	b.text = t("terminer_parent") if ouvert else t("passer_parent")
+	dire(_etat_parent, t("parent_ouvert") if ouvert else "")
 
 
 func construire() -> void:
 	contenu.add_theme_constant_override("separation", 12)  # le pavé tient dans la petite fenêtre
+	section(t("mode_parent"), t("mode_parent_aide"))
+	var r_parent := rangee()
+	bouton("mode_parent", "", basculer_mode_parent, true, r_parent)
+	_etat_parent = message("etat_parent")
+	_montrer_mode_parent()
+	add_to_group(ModeParent.GROUPE)
+	separateur()
+	section(t("changer_code"))
 	_titre = Style.libelle("", 26)
 	_titre.name = "titre"
 	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

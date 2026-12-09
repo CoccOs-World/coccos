@@ -131,7 +131,7 @@ func _lancer() -> void:
 		n += 1
 		if not (b as Button).is_in_group(&"au_doigt") or (b as Button).custom_minimum_size.y < 56:
 			tous_au_doigt = false
-	_verifier(tous_au_doigt and n == 13, "pavé de 12 touches + « Recommencer », tous au doigt (%d)" % n)
+	_verifier(tous_au_doigt and n == 14, "pavé de 12 touches + « Recommencer » + « Passer en mode parent » (09/12), tous au doigt (%d)" % n)
 	p.queue_free()
 	await process_frame
 

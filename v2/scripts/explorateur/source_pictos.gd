@@ -33,8 +33,16 @@ var _enfants := {}    # tag → [tags des sous-dossiers]
 
 
 ## `chemin` : un autre arbre (les preuves en posent un avec des sous-dossiers).
+## Sans chemin : les arbres des trois sources de la bibliothèque (paquet de départ, pictos
+## téléchargés, fiches de la famille), le premier dossier d'un tag gagne (09/12/2026).
 func _init(chemin := ARBRE) -> void:
-	_charger(chemin)
+	if chemin != ARBRE:
+		_charger(chemin)
+		return
+	for racine: String in Bibliotheque.sources:
+		var arbre := racine + "/arbre.csv"
+		if racine == Bibliotheque.RACINE or FileAccess.file_exists(arbre):
+			_charger(arbre if racine != Bibliotheque.RACINE else ARBRE)
 
 
 func existe(tag: String) -> bool:
@@ -226,10 +234,11 @@ func _charger(chemin: String) -> void:
 		for i in mini(colonnes.size(), valeurs.size()):
 			d[colonnes[i].strip_edges()] = valeurs[i].strip_edges()
 		var tag: String = d.get("tag", "")
-		if tag == "":
+		if tag == "" or _dossiers.has(tag):
 			continue
 		d["ordre"] = String(d.get("ordre", "10")).to_int()
 		_dossiers[tag] = d
+	_enfants = {}  # recalculé après chaque arbre lu (plusieurs sources)
 	for tag in _dossiers:
 		var p: String = _dossiers[tag].get("parent", "")
 		if p != "" and not _dossiers.has(p):

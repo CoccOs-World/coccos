@@ -7,7 +7,7 @@
 ## est LA clé : aucune donnée identifiante, le serveur ne voit passer que
 ## l'empreinte SHA-256 du code (jamais le code lui-même) et un blob ZIP.
 ##
-## Ce qui voyage : user://config.cfg, user://classeur/**, user://lang/**.
+## Ce qui voyage : user://config.cfg, user://lang/**, user://famille/** (fiches de la famille, pictos retirées).
 ## Ce qui ne voyage PAS : user://tele/ (les vidéos — pistes PeerTube en v2).
 ## Avant tout « Récupérer », l'état local est copié dans
 ## user://sauvegarde_avant_sync/ (rien n'est perdu). La récupération écrit et
@@ -45,7 +45,7 @@ const QUOTA_OCTETS := 50 * 1024 * 1024  # 50 Mo (quota v1, aligné serveur)
 
 ## Ce qui voyage (chemins relatifs à user://)
 const FICHIERS_RACINE := ["config.cfg"]
-const DOSSIERS := ["lang"]  # (09/12/2026) user://classeur n'existe plus : l'ancien classeur est retiré
+const DOSSIERS := ["lang", "famille"]  # (09/12/2026) user://classeur retiré ; user://famille = fiches créées par la famille + pictos retirées du jeu
 
 ## Mots simples et sans accent (faciles à noter et à retaper) — 4 tirés au
 ## hasard + un nombre à deux chiffres font le code famille.

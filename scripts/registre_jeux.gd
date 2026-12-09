@@ -115,6 +115,27 @@ static func reinitialiser_rangement() -> void:
 	PinConfig.effacer_section("bureau_rangement")
 
 
+## (09/12/2026, mode parent) Remet UN dossier comme au départ : ses jeux d'origine y reviennent,
+## ceux que l'enfant y avait glissés retournent à leur place d'origine. Les autres dossiers ne bougent pas.
+static func reinitialiser_dossier(categorie: String) -> void:
+	for appli in APPLIS:
+		if appli["categorie"] == categorie or categorie_de(appli) == categorie:
+			PinConfig.effacer_option("bureau_rangement", appli["id"])
+
+
+## (09/12/2026, mode parent) Un dossier verrouillé (ou le bureau : "bureau") : l'enfant ne peut plus
+## en faire glisser les icônes ; elles se lancent toujours.
+static func est_verrouille(endroit: String) -> bool:
+	return bool(PinConfig.lire_option("bureau_verrou", endroit, false))
+
+
+static func verrouiller(endroit: String, oui: bool) -> void:
+	if oui:
+		PinConfig.ecrire_option("bureau_verrou", endroit, true)
+	else:
+		PinConfig.effacer_option("bureau_verrou", endroit)
+
+
 ## Un jeu actif appartient-il à ce dossier par DÉFAUT (manifeste) ?
 static func a_jeux_par_defaut(categorie: String) -> bool:
 	return APPLIS.any(func(appli: Dictionary) -> bool:

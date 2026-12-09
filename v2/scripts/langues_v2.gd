@@ -92,7 +92,7 @@ const TEXTES := {
 	"panneau_tele": {"fr": "Télé", "en": "TV", "es": "Tele"},
 	"panneau_espace": {"fr": "Espace famille", "en": "Family space", "es": "Espacio familiar"},
 	"panneau_langue": {"fr": "Langue", "en": "Language", "es": "Idioma"},
-	"panneau_code": {"fr": "Code adulte", "en": "Adult code", "es": "Código adulto"},
+	"panneau_code": {"fr": "Sécurité", "en": "Security", "es": "Seguridad"},
 	"oui": {"fr": "Oui", "en": "Yes", "es": "Sí"},
 	"non": {"fr": "Non", "en": "No", "es": "No"},
 	# Le bureau (marche 5)
@@ -112,6 +112,57 @@ const TEXTES := {
 	# La langue dans la barre, les réglages en icône (lot A, 07/12)
 	"changer_langue": {"fr": "Changer de langue", "en": "Change language", "es": "Cambiar de idioma"},
 	"famille_reglages": {"fr": "Pour l'adulte", "en": "For grown-ups", "es": "Para el adulto"},
+	# Le mode parent (09/12/2026, DOCS/CDC_mode_parent_pictos.md)
+	"parent_bandeau": {"fr": "Mode parent · se referme dans %d min", "en": "Parent mode · closes in %d min",
+		"es": "Modo padres · se cierra en %d min"},
+	"parent_terminer": {"fr": "Terminer", "en": "Finish", "es": "Terminar"},
+	"parent_choisir": {"fr": "Choisir", "en": "Choose", "es": "Elegir"},
+	"parent_fin_choix": {"fr": "Fini", "en": "Done", "es": "Listo"},
+	"parent_retirer": {"fr": "Retirer du jeu (%d)", "en": "Remove from play (%d)", "es": "Quitar del juego (%d)"},
+	"parent_remettre": {"fr": "Remettre dans le jeu (%d)", "en": "Put back in play (%d)", "es": "Devolver al juego (%d)"},
+	"parent_supprimer": {"fr": "Supprimer nos fiches (%d)", "en": "Delete our cards (%d)", "es": "Borrar nuestras fichas (%d)"},
+	"parent_retirees": {"fr": "Pictos retirées (%d)", "en": "Removed pictures (%d)", "es": "Pictos quitados (%d)"},
+	"parent_retour_pictos": {"fr": "Retour aux pictos", "en": "Back to pictures", "es": "Volver a los pictos"},
+	"parent_vue_retirees": {"fr": "Les pictos retirées du jeu. « Choisir » pour en remettre.",
+		"en": "Pictures removed from play. “Choose” to put some back.", "es": "Pictos quitados del juego. «Elegir» para devolverlos."},
+	"parent_aucune_retiree": {"fr": "Aucune picto n'est retirée du jeu.", "en": "No picture is removed from play.",
+		"es": "Ningún picto está quitado del juego."},
+	"fiche_creer": {"fr": "Créer une fiche", "en": "Create a card", "es": "Crear una ficha"},
+	"fiche_image": {"fr": "Choisir une image", "en": "Choose a picture", "es": "Elegir una imagen"},
+	"fiche_mot_fr": {"fr": "Le mot en français (obligatoire)", "en": "The word in French (required)", "es": "La palabra en francés (obligatoria)"},
+	"fiche_mot_en": {"fr": "En anglais (si vous le savez)", "en": "In English (if you know it)", "es": "En inglés (si lo sabe)"},
+	"fiche_mot_es": {"fr": "En espagnol (si vous le savez)", "en": "In Spanish (if you know it)", "es": "En español (si lo sabe)"},
+	"fiche_nature": {"fr": "C'est…", "en": "It is…", "es": "Es…"},
+	"nature_chose": {"fr": "une chose", "en": "a thing", "es": "una cosa"},
+	"nature_action": {"fr": "une action", "en": "an action", "es": "una acción"},
+	"nature_ressenti": {"fr": "un ressenti", "en": "a feeling", "es": "un sentimiento"},
+	"nature_personne": {"fr": "une personne", "en": "a person", "es": "una persona"},
+	"nature_lieu": {"fr": "un lieu", "en": "a place", "es": "un lugar"},
+	"nature_petit_mot": {"fr": "un petit mot", "en": "a little word", "es": "una palabrita"},
+	"fiche_ranger": {"fr": "Ranger aussi dans « %s »", "en": "Also put in “%s”", "es": "Guardar también en «%s»"},
+	"fiche_enregistrer": {"fr": "Enregistrer", "en": "Save", "es": "Guardar"},
+	"fiche_annuler": {"fr": "Fermer", "en": "Close", "es": "Cerrar"},
+	"fiche_manque_image": {"fr": "Choisissez d'abord une image.", "en": "Choose a picture first.", "es": "Elija primero una imagen."},
+	"fiche_manque_mot": {"fr": "Écrivez le mot en français.", "en": "Write the word in French.", "es": "Escriba la palabra en francés."},
+	"fiche_echec": {"fr": "La fiche n'a pas pu être enregistrée.", "en": "The card could not be saved.", "es": "No se pudo guardar la ficha."},
+	"fiche_image_illisible": {"fr": "Cette image ne se lit pas.", "en": "This picture cannot be read.", "es": "Esta imagen no se puede leer."},
+	"obtenir_titre": {"fr": "Obtenir des pictos", "en": "Get pictures", "es": "Obtener pictos"},
+	"obtenir_aide": {"fr": "Depuis la pictOthèque (coccos.org) : libre, gratuite, sans compte. Rien n'est envoyé.",
+		"en": "From the pictOthèque (coccos.org): free, no account. Nothing is sent.", "es": "Desde la pictOthèque (coccos.org): libre, gratuita, sin cuenta. No se envía nada."},
+	"obtenir_lecture": {"fr": "Lecture du catalogue…", "en": "Reading the catalogue…", "es": "Leyendo el catálogo…"},
+	"obtenir_hors_ligne": {"fr": "La pictOthèque ne répond pas (pas de réseau ?). Rien n'est perdu ; réessayez plus tard.",
+		"en": "The pictOthèque does not answer (no network?). Nothing is lost; try again later.", "es": "La pictOthèque no responde (¿sin red?). No se pierde nada; vuelva a intentarlo más tarde."},
+	"obtenir_rien": {"fr": "Vous avez déjà toutes les pictos de la pictOthèque.", "en": "You already have every picture of the pictOthèque.",
+		"es": "Ya tiene todos los pictos de la pictOthèque."},
+	"obtenir_nombre": {"fr": "%d picto(s)", "en": "%d picture(s)", "es": "%d picto(s)"},
+	"obtenir_telecharger": {"fr": "Télécharger", "en": "Download", "es": "Descargar"},
+	"obtenir_progression": {"fr": "Téléchargement : %d / %d", "en": "Downloading: %d / %d", "es": "Descargando: %d / %d"},
+	"obtenir_fait": {"fr": "%d picto(s) ajoutée(s).", "en": "%d picture(s) added.", "es": "%d picto(s) añadido(s)."},
+	"obtenir_echecs": {"fr": "%d n'ont pas pu venir.", "en": "%d could not come.", "es": "%d no pudieron llegar."},
+	"parent_reinit": {"fr": "Réinitialiser le dossier", "en": "Reset the folder", "es": "Reiniciar la carpeta"},
+	"parent_reinit_confirmer": {"fr": "Sûr ? Appuyer encore", "en": "Sure? Press again", "es": "¿Seguro? Pulse otra vez"},
+	"parent_verrouiller": {"fr": "Verrouiller les icônes", "en": "Lock the icons", "es": "Bloquear los iconos"},
+	"parent_deverrouiller": {"fr": "Déverrouiller les icônes", "en": "Unlock the icons", "es": "Desbloquear los iconos"},
 }
 
 static var langue := "fr"
@@ -230,16 +281,35 @@ static func _charger() -> void:
 	if _charge:
 		return
 	_charge = true
-	for ligne in _lire(DOSSIER + "/mots.csv"):
-		_mots[ligne.get("id", "")] = ligne
-	for ligne in _lire(DOSSIER + "/categories.csv"):
-		_categories[ligne.get("tag", "")] = ligne
-	for ligne in _lire(DOSSIER + "/motscles.csv"):
-		_motscles[ligne.get("fr", "")] = ligne
+	# (09/12/2026) Les mots des trois sources de la bibliothèque (paquet de départ, pictos
+	# téléchargés, fiches de la famille) : chaque source a son dossier langues/ ; le premier gagne.
+	for racine: String in Bibliotheque.sources:
+		var dossier := racine + "/langues"
+		if racine != Bibliotheque.RACINE and not DirAccess.dir_exists_absolute(dossier):
+			continue
+		for ligne in _lire(dossier + "/mots.csv"):
+			if not _mots.has(ligne.get("id", "")):
+				_mots[ligne.get("id", "")] = ligne
+		for ligne in _lire(dossier + "/categories.csv"):
+			if not _categories.has(ligne.get("tag", "")):
+				_categories[ligne.get("tag", "")] = ligne
+		for ligne in _lire(dossier + "/motscles.csv"):
+			if not _motscles.has(ligne.get("fr", "")):
+				_motscles[ligne.get("fr", "")] = ligne
+
+
+## Relit les mots au prochain appel (après un téléchargement ou une fiche créée).
+static func oublier() -> void:
+	_charge = false
+	_mots = {}
+	_categories = {}
+	_motscles = {}
 
 
 static func _lire(chemin: String) -> Array:
 	var lignes := []
+	if not chemin.begins_with("res://") and not FileAccess.file_exists(chemin):
+		return lignes  # une source facultative sans ce fichier
 	var f := FileAccess.open(chemin, FileAccess.READ)
 	if f == null:
 		push_warning("Langues V2 : fichier illisible — " + chemin)

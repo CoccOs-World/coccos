@@ -44,6 +44,9 @@ const Lanceur := preload("res://v2/scripts/bureau/lanceur_v2.gd")
 const Dossier := preload("res://v2/scripts/bureau/dossier_v2.gd")
 const Retour := preload("res://v2/scripts/bureau/retour_v2.gd")
 const CurseurOS := preload("res://scripts/effets/curseur.gd")
+const ModeParent := preload("res://v2/scripts/mode_parent.gd")
+## Le bandeau du mode parent (DOCS/CDC_mode_parent_pictos.md) : sa couleur, qu'on ne confonde jamais.
+const COULEUR_PARENT := Color(0.86, 0.42, 0.16)  # donnée
 
 ## Les réglages de l'adulte : une fenêtre, une icône du bureau et du lanceur (apps_v2.gd).
 const REGLAGES := Apps.REGLAGES
@@ -73,6 +76,8 @@ var curseur: Node2D
 var _point_curseur := Vector2.ZERO
 var _souris_dans_fenetre := true
 var _reconstruction_prevue := false
+var bandeau_parent: PanelContainer
+var _texte_parent: Label
 
 
 func _ready() -> void:
@@ -144,6 +149,7 @@ func _construire() -> void:
 	couche.fenetre_fermee.connect(_sur_fermee)
 	barre.eteindre_demande.connect(eteindre)
 	add_child(barre)
+	_poser_bandeau_parent()
 	# Au-dessus de tout : là où l'on porte une icône prise dans une fenêtre de dossier.
 	calque_glisse = Control.new()
 	calque_glisse.name = "calque_glisse"
@@ -172,7 +178,7 @@ func poser_icones() -> void:
 	for a in Apps.du_bureau():
 		var ic: Control = Icone.new()
 		ic.preparer(a, _titre(a["id"]), COTE_ICONE, 20, true)
-		ic.deplacable = true
+		ic.deplacable = not Registre.est_verrouille("bureau")
 		ic.souris_reelle = func() -> bool: return souris_reelle
 		ic.lancee.connect(ouvrir)
 		ic.lachee.connect(_sur_lachee)
@@ -461,6 +467,9 @@ func changer_langue(code: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Un geste de l'adulte garde le mode parent ouvert (il se referme seul après 10 min sans geste).
+	if (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch) and event.is_pressed():
+		ModeParent.geste()
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		souris_reelle = false
 		_montrer_curseur()
@@ -476,6 +485,67 @@ func _input(event: InputEvent) -> void:
 		if curseur:
 			curseur.position = _point_curseur
 			curseur.pulser()
+
+
+# --- Le mode parent -----------------------------------------------------------------------------
+
+## Le bandeau, en haut au centre : « Mode parent », le temps qui reste, et « Terminer ».
+func _poser_bandeau_parent() -> void:
+	bandeau_parent = PanelContainer.new()
+	bandeau_parent.name = "bandeau_parent"
+	bandeau_parent.add_theme_stylebox_override("panel", Style.boite(COULEUR_PARENT, COULEUR_PARENT.darkened(0.25), 3, Style.RAYON_PETIT, 10))
+	bandeau_parent.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	bandeau_parent.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bandeau_parent.position.y = 8
+	var rangee := HBoxContainer.new()
+	rangee.add_theme_constant_override("separation", 16)
+	bandeau_parent.add_child(rangee)
+	_texte_parent = Style.libelle("", 22, Style.SUR_ACCENT)
+	_texte_parent.name = "texte"
+	_texte_parent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rangee.add_child(_texte_parent)
+	var verrou := Style.bouton("", 20)
+	verrou.name = "verrou_bureau"
+	verrou.add_to_group(&"au_doigt")
+	verrou.pressed.connect(func() -> void:
+		Registre.verrouiller("bureau", not Registre.est_verrouille("bureau"))
+		_maj_bandeau_parent()
+		poser_icones())
+	rangee.add_child(verrou)
+	var terminer := Style.bouton(Langues.t("parent_terminer"), 20)
+	terminer.name = "terminer"
+	terminer.add_to_group(&"au_doigt")
+	terminer.pressed.connect(ModeParent.fermer)
+	rangee.add_child(terminer)
+	add_child(bandeau_parent)
+	var horloge := Timer.new()
+	horloge.name = "horloge_parent"
+	horloge.wait_time = 1.0
+	horloge.autostart = true
+	horloge.timeout.connect(_maj_bandeau_parent)
+	bandeau_parent.add_child(horloge)
+	add_to_group(ModeParent.GROUPE)
+	_maj_bandeau_parent()
+
+
+func _sur_mode_parent(_actif: bool) -> void:
+	if is_instance_valid(bandeau_parent):
+		_maj_bandeau_parent()
+
+
+## Chaque seconde : le mode parent a-t-il dépassé son délai ? Le bandeau dit le temps qui reste.
+func _maj_bandeau_parent() -> void:
+	ModeParent.verifier()
+	if not is_instance_valid(bandeau_parent):
+		return
+	bandeau_parent.visible = ModeParent.actif()
+	if bandeau_parent.visible:
+		var minutes := ceili(ModeParent.restant() / 60.0)
+		_texte_parent.text = Langues.t("parent_bandeau") % minutes
+		(bandeau_parent.find_child("verrou_bureau", true, false) as Button).text = \
+			Langues.t("parent_deverrouiller") if Registre.est_verrouille("bureau") else Langues.t("parent_verrouiller")
+		bandeau_parent.reset_size()
+		bandeau_parent.position.x = (size.x - bandeau_parent.size.x) / 2.0
 
 
 func _notification(quoi: int) -> void:
@@ -649,6 +719,7 @@ func _contenu(id: String, app: Dictionary) -> Control:
 		d.lancer.connect(ouvrir)
 		d.sortir.connect(_sur_sortie)
 		d.glisse.connect(_sur_glisse)
+		d.rangement_change.connect(_apres_rangement)
 		d.porteur = calque_glisse
 		return d
 	return Control.new()
