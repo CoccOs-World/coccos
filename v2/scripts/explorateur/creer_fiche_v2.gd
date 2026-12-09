@@ -91,6 +91,9 @@ func _ready() -> void:
 	_ranger.button_pressed = dossier != ""
 	_ranger.visible = dossier != "" and dossier != Famille.TAG
 	_ranger.add_theme_font_size_override("font_size", 20)
+	# Le texte de la case dans l'encre du thème (par défaut, Godot l'écrit presque blanc : illisible).
+	for etat in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color"]:
+		_ranger.add_theme_color_override(etat, Style.ENCRE)
 	pile.add_child(_ranger)
 	_message = Style.libelle("", 20, Style.ALERTE)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
