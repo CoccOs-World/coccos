@@ -53,8 +53,6 @@ func _ready() -> void:
 	match action_apres:
 		"eteindre":
 			titre.text = Lang.t("pin_titre_eteindre")
-		"classeur":
-			titre.text = Lang.t("pin_titre_classeur")
 		_:
 			titre.text = Lang.t("pin_titre_reglages")
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -248,10 +246,6 @@ func _valider() -> void:
 		action_apres = "reglages"  # consommée : le prochain passage redevient normal
 		if action == "eteindre":
 			_eteindre()
-		elif action == "classeur":
-			# Déverrouille le mode édition du classeur et y retourne
-			(load("res://scripts/classeur/classeur.gd") as GDScript).deverrouille = true
-			get_tree().change_scene_to_file("res://scenes/classeur.tscn")
 		else:
 			get_tree().change_scene_to_file("res://scenes/adult_settings.tscn")
 	else:
@@ -273,14 +267,9 @@ func _eteindre() -> void:
 		get_tree().quit()
 
 
-## Retourne d'où l'on vient sans entrer dans les réglages (ni éteindre) :
-## le classeur si le code protégeait son cadenas, le bureau sinon.
+## Retourne au bureau sans entrer dans les réglages (ni éteindre).
 func _retour_tableau_de_bord() -> void:
-	var action := action_apres
 	action_apres = "reglages"  # annulé : désarmer l'action en attente
-	if action == "classeur":
-		get_tree().change_scene_to_file("res://scenes/classeur.tscn")
-	else:
-		get_tree().change_scene_to_file("res://scenes/bureau.tscn")
+	get_tree().change_scene_to_file("res://scenes/bureau.tscn")
 
 

@@ -20,7 +20,6 @@ extends SceneTree
 
 const VoixPiper = preload("res://scripts/voix_piper.gd")
 const Voix = preload("res://scripts/voix.gd")
-const PlancheTlab = preload("res://scripts/classeur/planche_tlab.gd")
 
 const ATTENDUS := {
 	"papa": "Papa !", "PAPA": "Papa !", "Papa": "Papa !",
@@ -50,24 +49,10 @@ func _cle_ancienne(terme: String, categorie: String) -> String:
 func _initialize() -> void:
 	print("=== PREUVE VOIX — table EXCEPTIONS_TTS ===")
 
-	print("① chemin du classeur (planches embarquées, catégorie « phrases »)")
-	var vus := {}
-	for nom in PlancheTlab.lister_planches():
-		var planche := PlancheTlab.charger(PlancheTlab.lister_planches()[nom])
-		for cellule in planche.get("cellules", []):
-			var lib: String = cellule["libelle"]
-			if lib == "" or lib.begins_with("Pictos") or lib.begins_with("Tableau"):
-				continue
-			vus[lib] = Voix._flux_enregistre(lib, "phrases") != null
-	for mot in ["tu", "aide", "couteau", "pinceau", "papier", "papa"]:
-		var chemin := "clip res://lang/fr/voix/phrases/%s.wav" % mot if vus.get(mot, false) \
-			else ("Piper LIVE" if vus.has(mot) else "absent des planches embarquées → s'il est ajouté : Piper LIVE")
-		print("  « %s » : %s" % [mot, chemin])
-	_verifier("papa absent des planches et sans clip phrases/ → Piper live",
-		not vus.has("papa") and Voix._flux_enregistre("papa", "phrases") == null)
-	_verifier("tu/aide/couteau/pinceau/papier des planches → clip phrases/",
-		vus.get("tu", false) and vus.get("aide", false) and vus.get("couteau", false)
-		and vus.get("pinceau", false) and vus.get("papier", false))
+	print("① clips enregistrés (l'ancien classeur et ses planches sont retirés le 09/12/2026)")
+	_verifier("papa sans clip phrases/ → Piper live", Voix._flux_enregistre("papa", "phrases") == null)
+	_verifier("tu/aide/couteau/pinceau/papier ont leur clip phrases/",
+		["tu", "aide", "couteau", "pinceau", "papier"].all(func(m: String) -> bool: return Voix._flux_enregistre(m, "phrases") != null))
 
 	print("② table appliquée, toutes casses")
 	for terme in ATTENDUS:

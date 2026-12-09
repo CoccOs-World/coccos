@@ -84,9 +84,7 @@ func _initialize() -> void:
 	var cartes := _cartes(p)
 	var attendues := Registre.APPLIS.size() + AppliExternes.catalogue_plateforme().size()
 	_verifier(cartes.size() == attendues, "la liste montre les %d applis (jeux et externes) : %s" % [attendues, cartes])
-	_verifier(cartes.has("classeur"), "le classeur V1 reste dans la logithèque (son réglage d'activation)")
-	var note: Node = p.find_child("appli_classeur", true, false).find_child("note", true, false)
-	_verifier(note != null and (note as Label).text == p.t("note_classeur"), "le classeur dit que Pictos le remplace sur ce bureau")
+	_verifier(not cartes.has("classeur"), "l'ancien classeur n'est plus dans la logithèque (retiré le 09/12/2026)")
 	var img: TextureRect = p.find_child("appli_ballons_mots", true, false).find_child("image", true, false)
 	_verifier(img != null and img.texture != null and img.texture.resource_path == "res://assets/icones/ballons.png",
 		"la tuile vient de res://assets/icones/<picto>.png (les ballons-mots prennent celle des ballons)")

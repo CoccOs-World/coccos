@@ -118,23 +118,7 @@ Keywords=enfant;éducatif;souris;clavier;lettres;mots;chasse;coccinelle;
 EOF
 cp "$ICONE" "$RACINE/usr/share/icons/hicolor/256x256/apps/$PKG.png"
 
-# --- 5 ter) Icône directe « Mon classeur » (spec logithèque, 2026-07-10) -----
-#     Le classeur de communication a sa propre entrée de menu : on le lance
-#     sans passer par le bureau CoccOs (la croix quitte alors l'application).
-cat > "$RACINE/usr/share/applications/$PKG-classeur.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Mon classeur
-GenericName=Classeur de communication
-Comment=Le classeur de communication CoccOs — les vignettes qui parlent
-Exec=$PKG --app classeur
-Icon=$PKG-classeur
-Terminal=false
-Categories=Education;
-Keywords=communication;CAA;pictogramme;classeur;coccos;
-EOF
-cp "$PROJET_SRC/assets/icones/classeur.png" \
-   "$RACINE/usr/share/icons/hicolor/256x256/apps/$PKG-classeur.png"
+# --- 5 ter) (09/12/2026) L'icône directe « Mon classeur » est retirée avec l'ancien classeur.
 
 # --- 5 bis) Mises à jour automatiques : le paquet installe SA source APT -----
 #     (modèle Chrome/VSCode : installer une fois, les MAJ arrivent ensuite

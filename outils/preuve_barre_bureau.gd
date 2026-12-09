@@ -22,7 +22,6 @@ const Index := preload("res://scripts/barre/index_barre.gd")
 const BarreBureau := preload("res://scripts/barre/barre_bureau.gd")
 const PinConfig := preload("res://scripts/pin_config.gd")
 const Reussites := preload("res://scripts/commun/reussites.gd")
-const Banque := preload("res://scripts/classeur/banque.gd")
 const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
 
 var _echecs := 0
@@ -185,22 +184,21 @@ func _derouler() -> void:
 		_ids().size() >= 2 and _ids()[0] == "lettres" and _ids().has("chasse"), str(_ids()))
 	await _touche(KEY_ESCAPE)
 
-	# B6-B7 un mot du classeur : le premier mot simple de la banque (≥ 3 lettres, sans espace)
-	var banque: RefCounted = Banque.charger()
+	# B6-B7 un mot de la pictOthèque (09/12/2026 : l'ancien classeur personnel est retiré) :
+	# le premier mot simple (≥ 3 lettres, sans espace) qui n'est pas aussi un tag
 	var mot_classeur := ""
-	for id in banque.ids_vignettes():
-		var m: String = banque.mot(id).strip_edges()
-		if m.length() >= 3 and not m.contains(" ") and not m.contains("'") and banque.texture(id) != null \
-				and Index.normaliser(m) == m.to_lower() and Bibliotheque.du_tag(m).is_empty() \
-				and not Bibliotheque.vignettes().any(func(v: Dictionary) -> bool: return Index.normaliser(v["mot"]) == m.to_lower()):
+	for fiche_v: Dictionary in Bibliotheque.vignettes():
+		var m: String = String(fiche_v["mot"]).strip_edges()
+		if m.length() >= 3 and not m.contains(" ") and not m.contains("'") and Index.normaliser(m) == m.to_lower() \
+				and Bibliotheque.du_tag(m).is_empty():
 			mot_classeur = m
 			break
-	_verifier("B6 le classeur personnel fournit un mot que la bibliotheque n'a pas", mot_classeur != "", mot_classeur)
+	_verifier("B6 la pictOthèque fournit un mot simple", mot_classeur != "", mot_classeur)
 	await _taper(mot_classeur)
 	var premier: Dictionary = _barre.propositions()[0] if not _barre.propositions().is_empty() else {}
-	_verifier("B6 le mot ecrit en entier arrive en tete, avec son image",
+	_verifier("B6 le mot ecrit en entier arrive en tete, avec sa vignette",
 		premier.get("type", "") == "mot" and Index.normaliser(premier.get("nom", "")) == mot_classeur.to_lower()
-		and premier["banque"].texture(premier["banque_id"]) != null, str(premier.get("nom", "?")))
+		and Bibliotheque.texture(String(premier.get("vignette", ""))) != null, str(premier.get("nom", "?")))
 	_demandes.clear()
 	await _touche(KEY_ENTER)
 	_verifier("B7 Entree le prend : la demande est signalee, mot complet",

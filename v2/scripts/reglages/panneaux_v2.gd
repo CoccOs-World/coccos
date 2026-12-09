@@ -13,7 +13,6 @@ const PANNEAUX := [
 	{"id": "clavier", "picto": "clavier", "couleur": Color(0.25, 0.60, 0.40), "taille": Vector2(760, 600)},  # donnée
 	{"id": "bureau", "picto": "engrenage", "couleur": Color(0.45, 0.35, 0.70), "taille": Vector2(820, 640)},  # donnée
 	{"id": "applis", "picto": "puzzles", "couleur": Color(0.20, 0.60, 0.55), "taille": Vector2(900, 640)},  # donnée
-	{"id": "classeur", "picto": "classeur", "couleur": Color(0.75, 0.35, 0.40), "taille": Vector2(900, 640)},  # donnée
 	{"id": "tele", "picto": "tele", "couleur": Color(0.45, 0.40, 0.85), "taille": Vector2(820, 640)},  # donnée
 	{"id": "espace", "glyphe": "↑↓", "couleur": Color(0.60, 0.45, 0.20), "taille": Vector2(780, 620)},  # donnée
 	{"id": "langue", "glyphe": "Aa", "couleur": Color(0.35, 0.55, 0.30), "taille": Vector2(760, 600)},  # donnée

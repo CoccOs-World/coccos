@@ -340,7 +340,7 @@ func _remplir_jeux() -> void:
 	var grille := _grille(170)
 	for appli in Registre.APPLIS:
 		var id: String = appli["id"]
-		if id == "classeur" or not Registre.est_active(id) or not Registre.existe_ici(appli):
+		if not Registre.est_active(id) or not Registre.existe_ici(appli):
 			continue
 		var c := _carte(_icone(appli), Lang.t(appli["nom_cle"]), appli.get("couleur", Style.TRAIT), 140, 18, 6)
 		c.touchee.connect(_lancer.bind(id))

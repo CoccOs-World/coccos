@@ -35,7 +35,6 @@ const Voix := preload("res://scripts/voix.gd")
 const Lancement := preload("res://scripts/lancement.gd")
 const ViseePointe := preload("res://scripts/visee_pointe.gd")
 const PinConfig := preload("res://scripts/pin_config.gd")
-const Banque := preload("res://scripts/classeur/banque.gd")
 const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
 const Reussites := preload("res://scripts/commun/reussites.gd")
 const CHEMIN_BUREAU := "res://scenes/bureau.tscn"
@@ -156,35 +155,6 @@ func _lire_vocabulaire() -> Array:
 			continue
 		vus[String(fiche["mot"]).to_lower()] = true
 		liste.append({"id": fiche["id"], "mot": fiche["mot"], "texture": image})
-	if liste.size() >= CHOIX_MIN:
-		return liste
-	return _lire_classeur_personnel()
-
-
-## Le classeur personnel de l'enfant : ses vignettes qui ont une image ET un mot,
-## dans les catégories choisies par l'adulte (aucune choisie = toutes).
-func _lire_classeur_personnel() -> Array:
-	var banque: RefCounted = Banque.charger()
-	var voulues: Array = Array(PinConfig.lire_option(ID_JEU, "categories", []))
-	var liste := []
-	var vus := {}
-	for id in banque.ids_vignettes():
-		var mot: String = banque.mot(id).strip_edges()
-		if mot == "" or vus.has(mot.to_lower()):
-			continue
-		if not voulues.is_empty():
-			var dedans := false
-			for tag in banque.tags(id):
-				if tag in voulues:
-					dedans = true
-					break
-			if not dedans:
-				continue
-		var texture: ImageTexture = banque.texture(id)
-		if texture == null:
-			continue
-		vus[mot.to_lower()] = true
-		liste.append({"id": id, "mot": mot, "texture": texture})
 	return liste
 
 

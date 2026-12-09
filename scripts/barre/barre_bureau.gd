@@ -313,8 +313,6 @@ func _creer_carte(fiche: Dictionary, rang: int) -> Control:
 			# une vignette de la bibliothèque : son image, et sa bordure à la couleur de sa nature
 			image = Bibliotheque.texture(fiche["vignette"])
 			vignette.bordure = Bibliotheque.couleur(fiche["vignette"])
-		elif image == null and fiche.has("banque"):
-			image = fiche["banque"].texture(fiche["banque_id"])
 		vignette.mot = fiche["nom"]
 		vignette.image = image
 		vignette.choisie.connect(func() -> void: choisir(rang))

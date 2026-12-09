@@ -33,7 +33,6 @@ const Android := preload("res://scripts/android.gd")
 const BarreBureau := preload("res://scripts/barre/barre_bureau.gd")
 const IndexBarre := preload("res://scripts/barre/index_barre.gd")
 const Reussites := preload("res://scripts/commun/reussites.gd")
-const Banque := preload("res://scripts/classeur/banque.gd")
 const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
 const Videotheque := preload("res://scripts/tele/videotheque.gd")
 const Tele := preload("res://scripts/tele/tele.gd")
@@ -731,17 +730,6 @@ func _vignettes_barre() -> Array:
 		mots_vus[IndexBarre.normaliser(fiche["mot"])] = true
 		liste.append(IndexBarre.vignette("mot", "mot:" + String(fiche["id"]), fiche["mot"], fiche["tags"],
 			{"vignette": fiche["id"]}))
-	# Puis le classeur personnel de l'enfant (ses propres vignettes), pour les mots que la
-	# bibliothèque n'a pas encore
-	var banque: RefCounted = Banque.charger()
-	for id_vignette in banque.ids_vignettes():
-		var mot: String = banque.mot(id_vignette).strip_edges()
-		var cle := IndexBarre.normaliser(mot)
-		if cle == "" or mots_vus.has(cle):
-			continue
-		mots_vus[cle] = true
-		liste.append(IndexBarre.vignette("mot", "perso:%d" % id_vignette, mot, [],
-			{"banque": banque, "banque_id": id_vignette}))
 	# Les vidéos de Ma télé (si la télé existe ici et que l'adulte l'a laissée sur le bureau)
 	var tele: Dictionary = Registre.appli("tele")
 	if not tele.is_empty() and Registre.existe_ici(tele) and Registre.est_active("tele"):

@@ -45,7 +45,7 @@ const QUOTA_OCTETS := 50 * 1024 * 1024  # 50 Mo (quota v1, aligné serveur)
 
 ## Ce qui voyage (chemins relatifs à user://)
 const FICHIERS_RACINE := ["config.cfg"]
-const DOSSIERS := ["classeur", "lang"]
+const DOSSIERS := ["lang"]  # (09/12/2026) user://classeur n'existe plus : l'ancien classeur est retiré
 
 ## Mots simples et sans accent (faciles à noter et à retaper) — 4 tirés au
 ## hasard + un nombre à deux chiffres font le code famille.

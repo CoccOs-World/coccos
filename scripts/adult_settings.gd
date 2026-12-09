@@ -13,7 +13,6 @@ const SECTIONS := [
 	["reglages_clavier", Color(0.25, 0.60, 0.40), "_aller_reglages_clavier"],
 	["reglages_interface", Color(0.45, 0.35, 0.70), "_aller_reglages_interface"],
 	["reglages_applis", Color(0.20, 0.60, 0.55), "_aller_reglages_applis"],
-	["reglages_classeur", Color(0.75, 0.35, 0.40), "_aller_reglages_classeur"],
 	["reglages_tele", Color(0.45, 0.40, 0.85), "_aller_reglages_tele"],
 	["reglages_espace", Color(0.60, 0.45, 0.20), "_aller_reglages_espace"],
 	["reglages_langue", Color(0.35, 0.55, 0.30), "_aller_reglages_langue"],
@@ -96,11 +95,6 @@ func _creer_bouton(libelle: String, couleur: Color) -> Button:
 ## Navigue vers le sous-écran des applications externes.
 func _aller_reglages_applis() -> void:
 	get_tree().change_scene_to_file("res://scenes/reglages_applis.tscn")
-
-
-## Navigue vers le sous-écran du classeur de communication.
-func _aller_reglages_classeur() -> void:
-	get_tree().change_scene_to_file("res://scenes/reglages_classeur.tscn")
 
 
 ## Navigue vers le sous-écran de la télé.

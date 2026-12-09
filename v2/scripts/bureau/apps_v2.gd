@@ -16,7 +16,7 @@ const Lang := preload("res://scripts/lang.gd")
 const Langues := preload("res://v2/scripts/langues_v2.gd")
 const PinConfig := preload("res://scripts/pin_config.gd")
 
-const REMPLACES := ["classeur"]
+const REMPLACES := []  # (09/12/2026) l'ancien classeur, que Pictos remplaçait, est retiré
 const PICTOS := {"id": "pictos", "genre": "fenetre", "icone": "res://assets/icones/classeur.png",
 	"couleur": Color(0.90, 0.40, 0.45), "taille": Vector2(1090, 620), "famille": "communiquer", "onglet": true}  # donnée : la couleur propre de l'app
 ## Les réglages de l'adulte (le code est demandé dans la fenêtre). « dessin » : un pictogramme

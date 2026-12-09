@@ -89,7 +89,6 @@ const TEXTES := {
 	"panneau_clavier": {"fr": "Clavier", "en": "Keyboard", "es": "Teclado"},
 	"panneau_bureau": {"fr": "Bureau", "en": "Desktop", "es": "Escritorio"},
 	"panneau_applis": {"fr": "Logithèque", "en": "Apps", "es": "Aplicaciones"},
-	"panneau_classeur": {"fr": "Classeur", "en": "Binder", "es": "Carpeta"},
 	"panneau_tele": {"fr": "Télé", "en": "TV", "es": "Tele"},
 	"panneau_espace": {"fr": "Espace famille", "en": "Family space", "es": "Espacio familiar"},
 	"panneau_langue": {"fr": "Langue", "en": "Language", "es": "Idioma"},

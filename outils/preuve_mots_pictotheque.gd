@@ -2,8 +2,8 @@
 ##
 ## - En fr, en, es (PinConfig [v2] langue), chaque mot du jeu est le mot d'une vignette de la
 ##   pictOthèque dans CETTE langue (Langues.mot(id, code) en majuscules) : « AIDE » / « HELP » / « AYUDA ».
-## - Ni l'ancienne banque du classeur ni la liste de l'adulte ([clavier] mots) n'entrent :
-##   un mot bidon posé dans la config reste dehors, les mots de la banque absents de la pictOthèque aussi.
+## - La liste de l'adulte ([clavier] mots) n'entre pas : un mot bidon posé dans la config reste dehors.
+##   (L'ancien classeur, retiré le 09/12/2026, n'existe plus.)
 ## - Un mot espagnol avec Ñ ou accent (« BAÑO », « JABÓN ») entre, tactile compris : la lettre
 ##   sans accent remplace l'accentuée (Freddy 09/12) ; BAÑO montre le bain, pas les toilettes.
 ## - Le mot fini montre la texture de SA vignette (par son id, plus par son texte).
@@ -77,17 +77,7 @@ func _attendus(langue: String, tactile: bool) -> Array:
 	return mots
 
 
-func _mots_de_la_banque() -> Array:
-	var mots: Array = []
-	var banque: RefCounted = (load("res://scripts/classeur/banque.gd") as GDScript).charger()
-	for id in banque.ids_vignettes():
-		var mot: String = String(banque.mot(id)).strip_edges().to_upper()
-		if mot != "" and not mots.has(mot):
-			mots.append(mot)
-	return mots
-
-
-func _langue(langue: String, temoin: String, banque: Array) -> void:
+func _langue(langue: String, temoin: String) -> void:
 	print("--- %s (hors tactile) ---" % langue)
 	await _monter(langue, false)
 	var mots: Array = _jeu.get("_mots")
@@ -105,11 +95,6 @@ func _langue(langue: String, temoin: String, banque: Array) -> void:
 	_verifier(mots == _attendus(langue, false), "la liste est exactement celle de la pictOthèque en %s" % langue)
 	_verifier(mots.has(temoin) and String(ids[temoin]) == "aide", "« %s » est là (vignette aide)" % temoin)
 	_verifier(not mots.has(MOT_BIDON), "le mot bidon de [clavier] mots n'entre pas")
-	var intrus: Array = []
-	for mot: String in banque:
-		if mots.has(mot) and not _attendus(langue, false).has(mot):
-			intrus.append(mot)
-	_verifier(intrus.is_empty(), "aucun mot de l'ancienne banque hors pictOthèque (%d mots de banque examinés)" % banque.size())
 	_verifier(not mots.has("ISABELLA"), "pas de repli MOTS_DEFAUT quand la pictOthèque fournit")
 	var cible: String = _jeu.get("_mot_cible")
 	_verifier(mots.has(cible) and String(_jeu.get("_id_cible")) == String(ids[cible]),
@@ -193,10 +178,9 @@ func _derouler() -> void:
 	print("=== PREUVE MOTS ↔ PICTOTHÈQUE ===")
 	print("  user:// = %s" % OS.get_user_data_dir())
 	PinConfig.ecrire_option("clavier", "mots", PackedStringArray([MOT_BIDON, "ISABELLA"]))
-	var banque := _mots_de_la_banque()
-	await _langue("fr", "AIDE", banque)
-	await _langue("en", "HELP", banque)
-	await _langue("es", "AYUDA", banque)
+	await _langue("fr", "AIDE")
+	await _langue("en", "HELP")
+	await _langue("es", "AYUDA")
 	await _espagnol_tactile_et_frappe()
 	print("=== %s (%d échec(s)) ===" % ["TOUT VERT" if _echecs == 0 else "ROUGE", _echecs])
 	quit(1 if _echecs > 0 else 0)
