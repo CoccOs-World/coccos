@@ -132,7 +132,7 @@ func _toutes_les_applis() -> Array:
 				"picto": a.get("picto", a["id"]), "categorie": a.get("categorie", ""),
 				"etiquettes": Registre.etiquettes_de(a["id"])})
 	for a in AppliExternes.catalogue_plateforme():
-		liste.append({"type": "externe", "id": a["id"], "nom": Lang.t(a["nom_cle"]),
+		liste.append({"type": "externe", "id": a["id"], "nom": Langues.nom_v1(a["nom_cle"]),
 			"description": _description(a), "couleur": a["couleur"], "picto": a.get("picto", a["id"]),
 			"etiquettes": Registre.etiquettes_de(a["id"], ["externes"]),
 			"catalogue": a, "installee": AppliExternes.est_installee(a)})

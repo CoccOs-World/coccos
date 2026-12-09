@@ -36,7 +36,7 @@ static func nom(app: Dictionary) -> String:
 	var cle: String = app.get("id", "")
 	if Langues.TEXTES.has(cle):
 		return Langues.t(cle)
-	return Lang.t(app.get("nom_cle", cle))
+	return Langues.nom_v1(app.get("nom_cle", cle))
 
 
 ## Ce qu'il y a sur le bureau : Pictos, les dossiers, puis les apps et jeux posés directement.

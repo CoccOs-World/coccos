@@ -24,6 +24,7 @@ const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
 const Langues := preload("res://v2/scripts/langues_v2.gd")
 const PinConfig := preload("res://scripts/pin_config.gd")
 const Carte := preload("res://v2/scripts/carte_v2.gd")
+const Drapeau := preload("res://v2/scripts/drapeau_v2.gd")
 
 ## Les lettres que l'on tape partout, puis celles qu'ajoute chaque langue.
 const LETTRES_COMMUNES := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -114,6 +115,7 @@ func _ready() -> void:
 	move_child(_calque_effets, pile.get_index())
 
 	_creer_bouton_quitter()
+	_creer_bouton_langue()
 	var dossier: String = (get_script() as GDScript).resource_path.get_base_dir()
 	_curseur = (load(dossier + "/curseur.gd") as GDScript).new()
 	add_child(_curseur)
@@ -435,6 +437,51 @@ func _creer_bouton_quitter() -> void:
 	btn.add_child(icone)
 	btn.pressed.connect(_quitter)
 	add_child(btn)
+
+
+## (Freddy, 09/12) La langue dans le jeu : un drapeau rond à gauche de la croix ; chaque appui passe
+## à la langue suivante (français → anglais → espagnol), comme le drapeau du bureau, qui la suivra
+## au retour (même réglage [v2] langue). Un nouveau mot est tiré dans la nouvelle langue.
+var _bouton_langue: Button = null
+
+
+func _creer_bouton_langue() -> void:
+	_bouton_langue = Button.new()
+	_bouton_langue.name = "langue"
+	_bouton_langue.custom_minimum_size = Vector2(72, 72)
+	_bouton_langue.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_bouton_langue.position = Vector2(-176, 16)
+	_bouton_langue.focus_mode = Control.FOCUS_NONE
+	_bouton_langue.expand_icon = false
+	_bouton_langue.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for etat in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(1, 1, 1, 0.92 if etat != "pressed" else 0.75)  # donnée : la plaque blanche du drapeau
+		style.set_corner_radius_all(36)
+		_bouton_langue.add_theme_stylebox_override(etat, style)
+	_bouton_langue.pressed.connect(langue_suivante)
+	add_child(_bouton_langue)
+	_maj_bouton_langue()
+
+
+func _maj_bouton_langue() -> void:
+	var code := Langues.valide(PinConfig.lire_option("v2", "langue", "fr"))
+	_bouton_langue.icon = Drapeau.texture(code, 30)
+	_bouton_langue.tooltip_text = Drapeau.NOMS.get(code, code)
+
+
+## Passe à la langue suivante et tire un mot dans cette langue.
+func langue_suivante() -> void:
+	if _en_transition:
+		return
+	var i := Langues.LANGUES.find(_langue)
+	var code: String = Langues.LANGUES[(i + 1) % Langues.LANGUES.size()]
+	PinConfig.ecrire_option("v2", "langue", code)
+	_maj_bouton_langue()
+	_charger_mots()
+	if _mots.is_empty():
+		return
+	_nouveau_mot()
 
 
 func _quitter() -> void:

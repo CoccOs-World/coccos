@@ -226,7 +226,7 @@ func _creer_dock() -> Control:
 		if appli.is_empty() or not Registre.est_active(id) or not Registre.existe_ici(appli):
 			continue
 		var c := _carte(_icone(appli), "", appli.get("couleur", Style.TRAIT), CARTE_DOCK, 0, 4)
-		c.tooltip_text = Lang.t(appli["nom_cle"])
+		c.tooltip_text = Langues.nom_v1(appli["nom_cle"])
 		c.touchee.connect(_lancer.bind(id))
 		rang.add_child(c)
 	return centre
@@ -342,7 +342,7 @@ func _remplir_jeux() -> void:
 		var id: String = appli["id"]
 		if not Registre.est_active(id) or not Registre.existe_ici(appli):
 			continue
-		var c := _carte(_icone(appli), Lang.t(appli["nom_cle"]), appli.get("couleur", Style.TRAIT), 140, 18, 6)
+		var c := _carte(_icone(appli), Langues.nom_v1(appli["nom_cle"]), appli.get("couleur", Style.TRAIT), 140, 18, 6)
 		c.touchee.connect(_lancer.bind(id))
 		grille.add_child(c)
 	_centre.add_child(grille)

@@ -173,7 +173,9 @@ func _initialize() -> void:
 	_verifier(bureau.icone("pictos").libelle.text == "Pictures" and bureau.icone("reglages").libelle.text == "Settings",
 		"les noms des icônes suivent : « %s », « %s »" % [bureau.icone("pictos").libelle.text, bureau.icone("reglages").libelle.text])
 	var ic_souris: Control = bureau.icone("dossier_souris")
-	_verifier(ic_souris != null and ic_souris.libelle.text == Apps.nom(Apps.par_id("dossier_souris")), "un dossier V1 garde son nom (les noms de la V1 n'existent qu'en français)")
+	_verifier(ic_souris != null and ic_souris.libelle.text == "The mouse", "un dossier V1 suit aussi : « %s » (Freddy, 09/12)" % (ic_souris.libelle.text if ic_souris else "?"))
+	_verifier(Apps.nom(Apps.par_id("tele")) == "My TV" and Apps.nom(Apps.par_id("dossier_clavier")) == "The keyboard",
+		"les jeux et apps de la V1 aussi : « %s », « %s »" % [Apps.nom(Apps.par_id("tele")), Apps.nom(Apps.par_id("dossier_clavier"))])
 	var titres := {}
 	for id in bureau.couche.ids():
 		titres[id] = bureau.couche.fenetre(id).titre

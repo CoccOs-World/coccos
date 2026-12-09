@@ -11,12 +11,25 @@ extends RefCounted
 
 const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
 const Voix := preload("res://scripts/voix.gd")
+const Lang := preload("res://scripts/lang.gd")
 
 const LANGUES := ["fr", "en", "es"]
 const DOSSIER := "res://classeur/bibliotheque/langues"
 
 ## Les textes de l'interface V2 (premier jet : ici ; plus tard, dans lang/<code>/textes.xml).
 const TEXTES := {
+	# Les noms des jeux et des dossiers de la V1 (lang/fr/textes.xml ne les a qu'en français).
+	"bureau_app_tele": {"fr": "Ma télé", "en": "My TV", "es": "Mi tele"},
+	"bureau_categorie_clavier": {"fr": "Le clavier", "en": "The keyboard", "es": "El teclado"},
+	"bureau_categorie_souris": {"fr": "La souris", "en": "The mouse", "es": "El ratón"},
+	"bureau_jeu_ballons": {"fr": "Les ballons", "en": "Balloons", "es": "Los globos"},
+	"bureau_jeu_ballons_mots": {"fr": "Les ballons-mots", "en": "Word balloons", "es": "Globos de palabras"},
+	"bureau_jeu_chasse": {"fr": "La chasse", "en": "The hunt", "es": "La caza"},
+	"bureau_jeu_decouverte": {"fr": "Découverte", "en": "Discovery", "es": "Descubrir"},
+	"bureau_jeu_lettres": {"fr": "Les lettres", "en": "Letters", "es": "Las letras"},
+	"bureau_jeu_mots": {"fr": "Les mots", "en": "Words", "es": "Las palabras"},
+	"bureau_jeu_pousse": {"fr": "Pousse-Pollen", "en": "Pollen Push", "es": "Empuja-Polen"},
+	"bureau_jeu_puzzle": {"fr": "Le jeu du puzzle", "en": "Puzzle game", "es": "El puzle"},
 	"pictos": {"fr": "Pictos", "en": "Pictures", "es": "Pictos"},
 	"jeux": {"fr": "Jeux", "en": "Games", "es": "Juegos"},
 	"videos": {"fr": "Vidéos", "en": "Videos", "es": "Vídeos"},
@@ -187,6 +200,12 @@ static func valide(code: Variant) -> String:
 ## Le texte d'interface dans la langue choisie.
 static func t(cle: String) -> String:
 	return TEXTES.get(cle, {}).get(langue, cle)
+
+
+## Le nom d'un jeu ou d'un dossier de la V1 (sa clé nom_cle) dans la langue affichée ; à défaut, le
+## texte français de la V1.
+static func nom_v1(cle: String) -> String:
+	return t(cle) if TEXTES.has(cle) else Lang.t(cle)
 
 
 ## Le mot d'une vignette dans cette langue (par défaut : la langue choisie).

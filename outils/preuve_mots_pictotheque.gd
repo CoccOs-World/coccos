@@ -174,6 +174,28 @@ func _espagnol_tactile_et_frappe() -> void:
 		await _demonter()
 
 
+## (Freddy, 09/12) Le drapeau du jeu : chaque appui passe à la langue suivante, le réglage suit,
+## et le mot tiré est dans la nouvelle langue.
+func _drapeau() -> void:
+	await _monter("fr", false)
+	var b: Button = _jeu.get_node_or_null("langue")
+	_verifier(b != null and b.icon != null, "le jeu montre un drapeau rond (la langue)")
+	if b == null:
+		await _demonter()
+		return
+	var r_b := b.get_global_rect()
+	_verifier(Rect2(Vector2.ZERO, _jeu.get_viewport_rect().size).encloses(r_b), "le drapeau tient à l'écran : %s" % r_b)
+	for attendue in ["en", "es", "fr"]:
+		b.pressed.emit()
+		await _attendre(3)
+		_verifier(String(_jeu.get("_langue")) == attendue and PinConfig.lire_option("v2", "langue", "") == attendue,
+			"un appui → %s (le jeu et le réglage du bureau)" % attendue)
+		var mots: Array = _jeu.get("_mots")
+		_verifier(mots.has(String(_jeu.get("_mot_cible"))), "le mot tiré est un mot de cette langue : %s" % _jeu.get("_mot_cible"))
+	_verifier((_jeu.get("_mots") as Array).has("AIDE"), "revenu au français : AIDE est dans la liste")
+	await _demonter()
+
+
 func _derouler() -> void:
 	print("=== PREUVE MOTS ↔ PICTOTHÈQUE ===")
 	print("  user:// = %s" % OS.get_user_data_dir())
@@ -182,5 +204,6 @@ func _derouler() -> void:
 	await _langue("en", "HELP")
 	await _langue("es", "AYUDA")
 	await _espagnol_tactile_et_frappe()
+	await _drapeau()
 	print("=== %s (%d échec(s)) ===" % ["TOUT VERT" if _echecs == 0 else "ROUGE", _echecs])
 	quit(1 if _echecs > 0 else 0)
