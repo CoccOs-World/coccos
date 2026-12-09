@@ -16,7 +16,7 @@ const PANNEAUX := [
 	{"id": "tele", "picto": "tele", "couleur": Color(0.45, 0.40, 0.85), "taille": Vector2(820, 640)},  # donnée
 	{"id": "espace", "glyphe": "↑↓", "couleur": Color(0.60, 0.45, 0.20), "taille": Vector2(780, 620)},  # donnée
 	{"id": "langue", "glyphe": "Aa", "couleur": Color(0.35, 0.55, 0.30), "taille": Vector2(760, 600)},  # donnée
-	{"id": "code", "glyphe": "123", "couleur": Color(0.55, 0.35, 0.10), "taille": Vector2(600, 760)},  # donnée
+	{"id": "code", "picto": "cadenas", "couleur": Color(0.55, 0.35, 0.10), "taille": Vector2(600, 760)},  # donnée
 ]
 
 

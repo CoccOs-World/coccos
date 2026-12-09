@@ -151,6 +151,13 @@ func dossiers_de_la_fiche(id: String) -> Array:
 	return liste
 
 
+## (09/12/2026) Les mots-clés de la fiche : ses tags qui ne sont pas des dossiers (« famille », le tag
+## technique des fiches de la famille, non plus).
+func motscles_de_la_fiche(id: String) -> Array:
+	var tags: Array = Bibliotheque.vignette(id).get("tags", [])
+	return tags.filter(func(t: String) -> bool: return t != "" and not _dossiers.has(t) and t != "famille")
+
+
 ## Le filtre « en tapant » : dans le dossier ouvert seulement, dès la première lettre.
 ## Le texte se compare dans les trois langues (« gato » trouve le chat en français).
 func filtrer(tag: String, texte: String) -> Dictionary:

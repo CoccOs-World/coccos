@@ -107,17 +107,30 @@ func _ready() -> void:
 			bulle.pressed.connect(func() -> void: Langues.dire(self, mot, "mots", code))
 			langues.add_child(bulle)
 
+	# (09/12/2026, Freddy) Une seule rangée « Mots-clés » : d'abord ses catégories (ses dossiers), à la
+	# bordure de couleur des dossiers — un appui y va ; puis ses mots-clés simples, à bordure grise,
+	# dans la langue en cours — un appui les dit.
 	var dossiers: Array = _source.dossiers_de_la_fiche(id)
-	if not dossiers.is_empty():
-		droite.add_child(_titre(Langues.t("ses_dossiers")))
-		var rang_d := HFlowContainer.new()
-		rang_d.add_theme_constant_override("h_separation", 8)
-		rang_d.add_theme_constant_override("v_separation", 8)
-		droite.add_child(rang_d)
+	var motscles: Array = _source.motscles_de_la_fiche(id) if _source.has_method("motscles_de_la_fiche") else []
+	if not dossiers.is_empty() or not motscles.is_empty():
+		droite.add_child(_titre(Langues.t("ses_motscles")))
+		var rang_m := HFlowContainer.new()
+		rang_m.name = "motscles"
+		rang_m.add_theme_constant_override("h_separation", 8)
+		rang_m.add_theme_constant_override("v_separation", 8)
+		droite.add_child(rang_m)
 		for tag in dossiers:
 			var b := _bulle(_source.nom(tag), Style.DOSSIER)
+			b.name = "dossier_" + String(tag)
 			b.pressed.connect(func() -> void: aller_dossier.emit(tag))
-			rang_d.add_child(b)
+			rang_m.add_child(b)
+		for tag in motscles:
+			var mot := Langues.motcle(tag)
+			var b := _bulle(mot, Style.TRAIT)
+			b.name = "motcle_" + String(tag)
+			b.tooltip_text = "▶  " + mot
+			b.pressed.connect(func() -> void: Langues.dire(self, mot))
+			rang_m.add_child(b)
 
 	var position_ici := _liste.find(id)
 	if _liste.size() > 1 and position_ici >= 0:

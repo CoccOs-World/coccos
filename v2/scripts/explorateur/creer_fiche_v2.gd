@@ -2,7 +2,7 @@
 ##
 ## Sur le modèle de la pictOthèque (Freddy, 09/12 : « Titre, catégorie, mots-clés, nature, le reste je
 ## m'en fiche ») : une image de l'appareil, le titre (le mot, dans la langue de la famille), la
-## catégorie (un dossier de Pictos, celui qui est ouvert par défaut), des mots-clés qui feront trouver
+## catégorie (un ou PLUSIEURS dossiers de Pictos, celui qui est ouvert coché par défaut), des mots-clés qui feront trouver
 ## la fiche, la nature. La fiche va dans l'espace famille (FichesFamille) : dossier « Nos pictos »,
 ## plus la catégorie choisie.
 extends PanelContainer
@@ -27,8 +27,8 @@ var nature := "chose"
 var _apercu: TextureRect
 var _titre: LineEdit
 var _motscles: LineEdit
-var _categorie: OptionButton
-var _tags_categorie: Array = []
+var _categories: HFlowContainer
+var _choisies: Array = []
 var _message: Label
 
 
@@ -75,13 +75,11 @@ func _ready() -> void:
 	_titre = _champ("titre", Langues.t("fiche_titre_aide"))
 	champs.add_child(_titre)
 	champs.add_child(_etiquette(Langues.t("fiche_categorie")))
-	_categorie = OptionButton.new()
-	_categorie.name = "categorie"
-	_categorie.focus_mode = Control.FOCUS_NONE
-	_categorie.custom_minimum_size.y = 44
-	_categorie.add_theme_font_size_override("font_size", 18)
-	_habiller_choix(_categorie)
-	champs.add_child(_categorie)
+	_categories = HFlowContainer.new()
+	_categories.name = "categories"
+	_categories.add_theme_constant_override("h_separation", 6)
+	_categories.add_theme_constant_override("v_separation", 6)
+	champs.add_child(_categories)
 	_remplir_categories()
 	champs.add_child(_etiquette(Langues.t("fiche_motscles")))
 	_motscles = _champ("motscles", Langues.t("fiche_motscles_aide"))
@@ -144,30 +142,34 @@ func _champ(nom: String, aide: String) -> LineEdit:
 	return c
 
 
-func _habiller_choix(b: OptionButton) -> void:
-	for etat in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(etat, Style.boite(Style.BOUTON, Style.ACCENT if etat != "normal" else Style.TRAIT, 2, Style.RAYON_PETIT, 10))
-	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(etat, Style.ENCRE)
-
-
-## La catégorie : « Nos pictos » seul, puis chaque dossier de Pictos (en retrait selon sa profondeur).
+## Les catégories : chaque dossier de Pictos est une bulle à cocher (plusieurs à la fois) ; celui qui
+## est ouvert est coché d'avance. Sans aucune, la fiche va seulement dans « Nos pictos ».
 func _remplir_categories() -> void:
-	_categorie.clear()
-	_tags_categorie = [""]
-	_categorie.add_item(Langues.t("fiche_categorie_aucune"))
+	for enfant in _categories.get_children():
+		enfant.queue_free()
+	_choisies = [dossier] if dossier != "" and dossier != Famille.TAG else []
 	if source != null:
-		_ajouter_dossiers("", 0)
-	var i := _tags_categorie.find(dossier)
-	_categorie.select(maxi(0, i))
+		_ajouter_dossiers("", "")
 
 
-func _ajouter_dossiers(parent: String, profondeur: int) -> void:
+func _ajouter_dossiers(parent: String, chemin: String) -> void:
 	for tag in source.dossiers_de(parent):
+		var nom := String(source.nom(tag))
+		var complet := nom if chemin == "" else chemin + " › " + nom
 		if tag != Famille.TAG:
-			_tags_categorie.append(tag)
-			_categorie.add_item("    ".repeat(profondeur) + String(source.nom(tag)))
-		_ajouter_dossiers(tag, profondeur + 1)
+			var b := Style.bouton(complet, 16)
+			b.name = "categorie_" + String(tag)
+			b.toggle_mode = true
+			b.button_pressed = _choisies.has(tag)
+			b.add_theme_stylebox_override("pressed", Style.boite(Style.DOSSIER.lightened(0.45), Style.DOSSIER, 3, Style.RAYON, 8))
+			b.add_theme_color_override("font_pressed_color", Style.ENCRE)
+			b.toggled.connect(func(oui: bool) -> void:
+				if oui and not _choisies.has(tag):
+					_choisies.append(tag)
+				elif not oui:
+					_choisies.erase(tag))
+			_categories.add_child(b)
+		_ajouter_dossiers(tag, complet)
 
 
 ## Pose l'image choisie (le sélecteur, ou une preuve).
@@ -185,12 +187,15 @@ func poser_motscles(texte: String) -> void:
 	_motscles.text = texte
 
 
-func choisir_categorie(tag: String) -> void:
-	_categorie.select(maxi(0, _tags_categorie.find(tag)))
+## Coche (ou décoche) une catégorie.
+func choisir_categorie(tag: String, oui := true) -> void:
+	var b := _categories.get_node_or_null("categorie_" + tag) as Button
+	if b:
+		b.button_pressed = oui
 
 
-func categorie() -> String:
-	return String(_tags_categorie[maxi(0, _categorie.selected)])
+func categories() -> Array:
+	return _choisies.duplicate()
 
 
 ## Enregistre la fiche ; dit ce qui manque, sinon émet « creee ».
@@ -205,8 +210,7 @@ func enregistrer_fiche() -> void:
 	# Le titre est le mot de la famille : il vaut dans les trois langues (la famille écrit dans la sienne).
 	var mots := {"fr": titre, "en": titre, "es": titre}
 	var motscles := Array(_motscles.text.replace(";", ",").split(",", false)).map(func(m: String) -> String: return m.strip_edges())
-	var cat := categorie()
-	var id := Famille.creer(image, mots, nature, [cat] if cat != "" else [], motscles)
+	var id := Famille.creer(image, mots, nature, _choisies, motscles)
 	if id == "":
 		_message.text = Langues.t("fiche_echec")
 		return

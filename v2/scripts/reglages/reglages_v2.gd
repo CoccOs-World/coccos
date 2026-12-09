@@ -49,6 +49,12 @@ func _dessiner_verrou() -> void:
 	add_child(_points)
 	_message = Style.libelle("", 20, Style.ALERTE)
 	add_child(_message)
+	# Tant que le code n'a pas été changé, l'écran dit lequel c'est (comme la V1) ; ensuite, plus un mot.
+	if PinConfig.lire_pin() == PinConfig.PIN_DEFAUT:
+		var aide := Style.libelle(Langues.t("code_defaut") % PinConfig.PIN_DEFAUT, 18, Style.ENCRE_2, false)
+		aide.name = "aide_code_defaut"
+		aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		add_child(aide)
 	var pave := GridContainer.new()
 	pave.columns = 3
 	pave.add_theme_constant_override("h_separation", 12)

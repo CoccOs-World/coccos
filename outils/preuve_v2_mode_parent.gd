@@ -94,6 +94,14 @@ func _etat() -> void:
 func _securite() -> void:
 	print("--- ② Réglages › Sécurité ---")
 	_verifier(Langues.t("panneau_code") == "Sécurité", "la fenêtre du code s'appelle « Sécurité »")
+	var entree: Dictionary = load("res://v2/scripts/reglages/panneaux_v2.gd").par_fenetre("reglage_code")
+	_verifier(entree.get("picto", "") == "cadenas", "son icône est un cadenas")
+	_bureau.ouvrir("reglages")
+	await _trames()
+	var porte: Control = _bureau.couche.fenetre("reglages").corps.get_child(0)
+	var aide := porte.find_child("aide_code_defaut", true, false) as Label
+	_verifier(aide != null and aide.text.contains("1234"), "code encore par défaut : l'écran du code le dit (« %s »)" % (aide.text if aide else ""))
+	_bureau.couche.fermer("reglages")
 	_bureau.ouvrir("reglage_code")
 	await _trames()
 	var panneau: Control = _bureau.couche.fenetre("reglage_code").corps.get_child(0)
@@ -187,17 +195,28 @@ func _pictos() -> void:
 	var image := Image.create_empty(300, 300, false, Image.FORMAT_RGB8)
 	image.fill(Color(0.9, 0.7, 0.2))
 	f.poser_image(image)
-	_verifier(f.categorie() == "repas" and f.find_child("titre", true, false) != null and f.find_child("motscles", true, false) != null
+	_verifier(f.categories() == ["repas"] and f.find_child("titre", true, false) != null and f.find_child("motscles", true, false) != null
 		and f.find_child("natures", true, false) != null, "comme la pictOthèque : titre, catégorie (le dossier ouvert), mots-clés, nature")
+	f.choisir_categorie("besoins")
+	_verifier(f.categories() == ["repas", "besoins"], "plusieurs catégories à la fois : %s" % [f.categories()])
 	f.poser_titre("Coing")
 	f.poser_motscles("fruit d'automne, confiture")
 	f.enregistrer_fiche()
 	await _trames()
 	var cree: Array = Bibliotheque.vignettes().filter(func(v: Dictionary) -> bool: return v["mot"] == "Coing")
 	_verifier(cree.size() == 1 and Famille.est_de_la_famille(cree[0]["id"]) and (cree[0]["tags"] as Array).has("repas")
-		and (cree[0]["tags"] as Array).has("confiture"), "la fiche « Coing » est créée, dans l'espace famille, rangée dans le repas, avec ses mots-clés")
+		and (cree[0]["tags"] as Array).has("besoins") and (cree[0]["tags"] as Array).has("confiture"), "la fiche « Coing » est créée, dans l'espace famille, rangée dans le repas, avec ses mots-clés")
 	await _trames()
-	_verifier(_bureau.couche.fenetre("fiche:" + String(cree[0]["id"])) != null, "elle s'ouvre, dans sa propre fenêtre")
+	var fenetre_cree: Control = _bureau.couche.fenetre("fiche:" + String(cree[0]["id"]))
+	_verifier(fenetre_cree != null, "elle s'ouvre, dans sa propre fenêtre")
+	var bulle_mc := fenetre_cree.find_child("motcle_confiture", true, false) as Button if fenetre_cree else null
+	_verifier(bulle_mc != null and bulle_mc.text == "confiture" and not bulle_mc.pressed.get_connections().is_empty(),
+		"la fiche montre ses mots-clés, chacun se dit d'un toucher")
+	var bulle_cat := fenetre_cree.find_child("dossier_repas", true, false) as Button if fenetre_cree else null
+	_verifier(bulle_cat != null and bulle_mc != null and bulle_cat.get_parent() == bulle_mc.get_parent() and bulle_cat.get_index() < bulle_mc.get_index()
+		and (bulle_cat.get_theme_stylebox("normal") as StyleBoxFlat).border_color == Style.DOSSIER
+		and (bulle_mc.get_theme_stylebox("normal") as StyleBoxFlat).border_color == Style.TRAIT,
+		"une seule rangée « Mots-clés » : les catégories d'abord (bordure des dossiers), puis les mots-clés (bordure grise)")
 	_bureau.couche.fermer("fiche:" + String(cree[0]["id"]))
 	e.ouvrir_sur("famille")
 	await _trames()

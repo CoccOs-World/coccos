@@ -54,6 +54,8 @@ func _draw() -> void:
 			_dessiner_haut_parleur(c, u)
 		"pousse":
 			_dessiner_pousse(c, u)
+		"cadenas":
+			_dessiner_cadenas(c, u)
 
 
 func _dessiner_souris(c: Vector2, u: float) -> void:
@@ -257,6 +259,20 @@ func _dessiner_etoile(c: Vector2, u: float) -> void:
 		var angle := -PI / 2.0 + TAU * float(i) / 10.0
 		points.append(c + Vector2(cos(angle), sin(angle)) * r)
 	draw_colored_polygon(points, couleur)
+
+
+## Cadenas fermé : l'anse en arc au-dessus, le corps arrondi, le trou de serrure en creux
+## (la Sécurité des réglages V2, Freddy 09/12/2026).
+func _dessiner_cadenas(c: Vector2, u: float) -> void:
+	draw_arc(c + Vector2(0.0, -u * 0.18), u * 0.40, PI, TAU, 24, couleur, u * 0.17)
+	for cote_x in [-1.0, 1.0]:
+		draw_line(c + Vector2(cote_x * u * 0.40, -u * 0.18), c + Vector2(cote_x * u * 0.40, u * 0.05), couleur, u * 0.17)
+	var corps := StyleBoxFlat.new()
+	corps.bg_color = couleur
+	corps.set_corner_radius_all(int(u * 0.16))
+	draw_style_box(corps, Rect2(c.x - u * 0.68, c.y - u * 0.05, u * 1.36, u * 0.92))
+	draw_circle(c + Vector2(0.0, u * 0.30), u * 0.13, couleur_creux)
+	draw_rect(Rect2(c.x - u * 0.05, c.y + u * 0.30, u * 0.10, u * 0.26), couleur_creux)
 
 
 func _dessiner_eteindre(c: Vector2, u: float) -> void:
