@@ -22,7 +22,8 @@ const NOMS_DOSSIER := {"fr": "Nos pictos", "en": "Our pictures", "es": "Nuestros
 
 ## Crée la fiche et rend son id ("" si l'image ou le mot manque).
 ## mots : {fr, en?, es?} ; dossiers : tags en plus de « famille ».
-static func creer(image: Image, mots: Dictionary, nature := "chose", dossiers: Array = []) -> String:
+## `motscles` (09/12/2026, comme la pictOthèque) : des mots de plus qui font trouver la fiche.
+static func creer(image: Image, mots: Dictionary, nature := "chose", dossiers: Array = [], motscles: Array = []) -> String:
 	var mot_fr := String(mots.get("fr", "")).strip_edges()
 	if image == null or image.is_empty() or mot_fr == "":
 		return ""
@@ -36,6 +37,10 @@ static func creer(image: Image, mots: Dictionary, nature := "chose", dossiers: A
 	for d in dossiers:
 		if String(d) != "" and not tags.has(String(d)):
 			tags.append(String(d))
+	for m in motscles:
+		var mot := String(m).strip_edges().to_lower().replace(";", " ").replace(",", " ")
+		if mot != "" and not tags.has(mot):
+			tags.append(mot)
 	var lignes := Distante._lire_lignes(racine + "/vignettes.csv")
 	lignes[id] = [id, id, mot_fr, ", ".join(PackedStringArray(tags)), nature if nature in Bibliotheque.NATURES else "chose",
 		"famille", "La famille", "réservée à la famille"]

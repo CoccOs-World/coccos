@@ -85,7 +85,13 @@ func _initialize() -> void:
 	var e: Control = pictos.corps.get_child(0)
 	e.ouvrir_sur("essentiels")
 	e.ouvrir_sur("habits")
+	# (09/12/2026) Une fiche est un document dans sa propre fenêtre : on la ferme ici, la preuve suit
+	# Pictos ; le retour des fenêtres de fiche est prouvé plus bas.
 	e.ouvrir_fiche("bonnet")
+	await process_frame
+	await process_frame
+	_verifier(bureau.couche.fenetre("fiche:bonnet") != null, "la fiche « bonnet » s'ouvre dans sa fenêtre")
+	bureau.couche.fermer("fiche:bonnet")
 	await process_frame
 	var rect_pictos := Rect2(pictos.position, pictos.size)
 	var avant_pictos: Array = e.navigation._precedents.duplicate()
@@ -133,8 +139,7 @@ func _initialize() -> void:
 	var pictos2: Control = bureau.couche.fenetre("pictos")
 	var e2: Control = pictos2.corps.get_child(0)
 	_verifier(Rect2(pictos2.position, pictos2.size) == rect_pictos, "Pictos à sa place et à sa taille")
-	_verifier(e2 != e and e2.navigation.ici == "habits" and e2.fiche != null and e2.fiche.id == "bonnet",
-		"Pictos rouvert sur « Les habits », fiche « bonnet » ouverte")
+	_verifier(e2 != e and e2.navigation.ici == "habits", "Pictos rouvert sur « Les habits »")
 	_verifier(e2.navigation._precedents == avant_pictos and not e2._retour.disabled, "← retrouve son historique")
 	var fen2: Control = bureau.couche.fenetre("reglages")
 	_verifier(Rect2(fen2.position, fen2.size) == rect_reglages and fen2.corps.get_child(0).ouvert,
@@ -163,6 +168,23 @@ func _initialize() -> void:
 	_verifier(bureau.couche.ids() == ["pictos"], "fermer le panneau ferme aussi la fenêtre Thème : %s" % [bureau.couche.ids()])
 	_verifier(bureau.couche.active() == bureau.couche.fenetre("pictos") and bureau.couche.fenetre("pictos").active,
 		"Pictos redevient la fenêtre active")
+
+	# 8. Une fenêtre de fiche revient elle aussi d'un changement de thème, sur sa fiche.
+	bureau.ouvrir_fiche("bonnet", ["bonnet", "pull"])
+	await process_frame
+	await process_frame
+	var doc: Control = bureau.couche.fenetre("fiche:bonnet").corps.get_child(0)
+	doc.montrer("pull")
+	await process_frame
+	bureau.changer_theme("sombre")
+	for i in 3:
+		await process_frame
+	var f3: Control = bureau.couche.fenetre("fiche:bonnet")
+	var doc3: Control = f3.corps.get_child(0) if f3 else null
+	_verifier(doc3 != null and doc3 != doc and doc3.id == "pull" and doc3.fiche != null and doc3.fiche.id == "pull" and f3.titre == "pull",
+		"la fenêtre de fiche revient, sur la fiche feuilletée (« pull »), titrée")
+	bureau.changer_theme("clair")
+	await process_frame
 
 	print("TOUT VERT" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs)
 	quit(0 if _echecs == 0 else 1)

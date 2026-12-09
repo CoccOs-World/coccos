@@ -11,6 +11,7 @@
 ## « Thème » (Jour / Nuit / CoccOs) qui les remplace.
 extends "res://v2/scripts/reglages/panneau_base_v2.gd"
 
+const TailleInterface := preload("res://v2/scripts/taille_interface.gd")
 const Tactile := preload("res://scripts/tactile.gd")
 const Android := preload("res://scripts/android.gd")
 
@@ -54,6 +55,14 @@ const TEXTES := {
 		"fr": "Sur un côté, les fenêtres ouvertes n'y montrent que leur icône ; le nom vient au survol.",
 		"en": "On a side, open windows show only their icon; the name appears on hover.",
 		"es": "En un lado, las ventanas abiertas solo muestran su icono; el nombre aparece al pasar el ratón.",
+	},
+	"taille_interface": {"fr": "Taille de l'interface", "en": "Interface size", "es": "Tamaño de la interfaz"},
+	"taille_grande": {"fr": "Grande", "en": "Large", "es": "Grande"},
+	"taille_compacte": {"fr": "Compacte", "en": "Compact", "es": "Compacta"},
+	"taille_aide": {
+		"fr": "Grande : l'interface de l'enfant, pour le doigt et les petits écrans. Compacte : tout un peu plus petit, plus de place pour les fenêtres.",
+		"en": "Large: the child's interface, for fingers and small screens. Compact: everything a little smaller, more room for windows.",
+		"es": "Grande: la interfaz del niño, para el dedo y las pantallas pequeñas. Compacta: todo un poco más pequeño, más espacio para las ventanas.",
 	},
 	"place_bas": {"fr": "En bas", "en": "Bottom", "es": "Abajo"},
 	"place_haut": {"fr": "En haut", "en": "Top", "es": "Arriba"},
@@ -171,6 +180,7 @@ func construire() -> void:
 
 	# --- L'écran ---
 	section(t("ecran_titre"), t("ecran_aide"))
+	_taille_interface()
 	_oui_non("interface", "plein_ecran", false, false, _appliquer_plein_ecran)
 	_oui_non("interface", "mode_tactile", Tactile.par_defaut())
 
@@ -197,6 +207,18 @@ func _place_barre() -> void:
 		PinConfig.ecrire_option("v2_bureau", "barre", String(v))
 		bureau_change.emit())
 	aide(t("place_aide"))
+
+
+## (09/12/2026) La taille de l'interface : grande (l'enfant) ou compacte (plus de place).
+func _taille_interface() -> void:
+	var l := Style.libelle(t("taille_interface"), 20, Style.ENCRE, false)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	contenu.add_child(l)
+	choix("taille_interface", [["grande", t("taille_grande")], ["compacte", t("taille_compacte")]], TailleInterface.choisie(),
+		func(v: Variant) -> void:
+			TailleInterface.choisir(String(v))
+			bureau_change.emit())
+	aide(t("taille_aide"))
 
 
 ## Un oui / non sur une clé PinConfig de la V1 : le libellé porte le nom de la clé, les boutons

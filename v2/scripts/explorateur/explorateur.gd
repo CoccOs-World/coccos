@@ -33,6 +33,9 @@ const ObtenirPictos := preload("res://v2/scripts/explorateur/obtenir_pictos_v2.g
 const Famille := preload("res://v2/scripts/fiches_famille.gd")
 
 ## Le bureau retient ce que la fenêtre montre.
+## (09/12/2026) Le bureau ouvre les fiches comme des documents, dans leur propre fenêtre : relié,
+## ce signal remplace la fiche posée par-dessus la grille (gardée pour l'explorateur seul).
+signal ouvrir_document(id: String, liste: Array)
 signal lieu_change(tag: String)
 signal langue_changee(code: String)
 
@@ -231,6 +234,9 @@ func ouvrir_sur(tag: String) -> void:
 func ouvrir_fiche(id: String, liste: Array = []) -> void:
 	if Bibliotheque.vignette(id).is_empty():
 		push_warning("Explorateur V2 : pas de fiche « %s »." % id)
+		return
+	if not ouvrir_document.get_connections().is_empty():
+		ouvrir_document.emit(id, liste if not liste.is_empty() else fiches_montrees.duplicate())
 		return
 	fermer_fiche()
 	fiche = Fiche.new()
@@ -574,7 +580,7 @@ func ouvrir_creation() -> void:
 	fermer_fiche()
 	var f: Control = CreerFiche.new()
 	f.dossier = navigation.ici
-	f.nom_dossier = source.nom(navigation.ici)
+	f.source = source
 	f.creee.connect(func(id: String) -> void:
 		fermer_calque()
 		recharger()

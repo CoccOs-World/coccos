@@ -1,12 +1,13 @@
 ## Preuve de la barre de texte du bureau V2 (v2/scripts/bureau/barre_texte_v2.gd, 09/12/2026).
 ##
-## ① Elle est là, en haut, et les icônes commencent dessous ; les lettres tapées sur le bureau y vont.
+## ① Elle est intégrée à la barre des tâches (Freddy, 09/12 : la bande du haut « faisait un bloc trop
+##   massif ») : un champ après ⠿ ; la bulle des vignettes s'ouvre au-dessus, collée, dès une lettre.
 ## ② Les vignettes arrivent : un picto par son mot, un jeu par son nom ; rien → rien.
-## ③ Toucher la vignette d'un picto OUVRE SA FICHE dans Pictos (Freddy : « il faudrait que la fiche
+## ③ Toucher la vignette d'un picto OUVRE SA FICHE, dans sa propre fenêtre (un document) (Freddy : « il faudrait que la fiche
 ##   s'affiche quand je clique ou tape dessus »), et la barre se vide.
 ## ④ Entrée prend la première ; retour arrière, Échap ; une barre vide laisse passer les touches.
 ## ⑤ Toucher un dossier l'ouvre ; jamais les réglages de l'adulte dans l'index.
-## ⑥ Réglage « barre » à non : plus de barre, les icônes remontent.
+## ⑥ Réglage « barre » à non : plus de champ ni de bulle.
 ## XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --script res://outils/preuve_v2_barre_texte.gd
 extends SceneTree
 
@@ -67,25 +68,30 @@ func _derouler() -> void:
 	root.add_child(_bureau)
 	current_scene = _bureau
 	await _trames(4)
-	var barre: Control = _bureau.barre_texte
+	var barre: Node = _bureau.barre_texte
 
 	print("--- ① la barre ---")
-	_verifier(barre != null and barre.visible and barre.get_global_rect().position.y < 40, "la barre est en haut du bureau")
-	var haut_icones := INF
-	for ic in _bureau.icones.get_children():
-		haut_icones = minf(haut_icones, ic.position.y)
-	_verifier(haut_icones >= barre.get_global_rect().end.y, "les icônes commencent sous la barre (%d ≥ %d)" % [haut_icones, barre.get_global_rect().end.y])
+	var taches: Control = _bureau.barre
+	var champ: Control = taches.find_child("champ_texte", true, false)
+	_verifier(barre != null and champ != null and champ.get_index() == taches.find_child("lanceur", true, false).get_index() + 1,
+		"le champ est dans la barre des tâches, juste après ⠿")
+	_verifier(champ.size.y <= taches.size.y and not barre.bulle.visible, "discret : à la hauteur de la barre, et pas de bulle tant que rien n'est écrit")
+	_verifier(is_equal_approx(_bureau.zone_bureau().position.y, 0.0), "le bureau garde toute sa hauteur (les icônes partent d'en haut)")
 	await _taper("ban")
 	_verifier(barre.texte == "BAN", "les lettres tapées sur le bureau s'y écrivent en capitales : « %s »" % barre.texte)
+	await _trames(2)
+	var rb: Rect2 = barre.bulle.get_global_rect()
+	_verifier(barre.bulle.visible and rb.end.y <= taches.get_global_rect().position.y + 1 and rb.end.y >= taches.get_global_rect().position.y - 20,
+		"la bulle s'ouvre au-dessus de la barre des tâches, collée (%s)" % rb)
 
 	print("--- ② les vignettes ---")
 	var props: Array = barre.propositions()
 	_verifier(props.any(func(f: Dictionary) -> bool: return f.get("vignette", "") == "banane"), "« BAN » fait venir la banane")
-	_verifier(barre.find_child("vignettes", true, false).visible and barre.find_child("premiere", true, false) != null,
+	_verifier(barre.bulle.find_child("vignettes", true, false).visible and barre.bulle.find_child("premiere", true, false) != null,
 		"les vignettes s'affichent dans la barre, la première soulignée")
 	barre.vider()
 	await _taper("zzq")
-	_verifier(barre.propositions().is_empty() and not barre.find_child("vignettes", true, false).visible, "rien ne correspond : rien ne s'affiche")
+	_verifier(barre.propositions().is_empty() and not barre.bulle.find_child("vignettes", true, false).visible, "rien ne correspond : pas de vignette")
 	barre.vider()
 
 	print("--- ③ toucher un picto ouvre sa fiche ---")
@@ -95,22 +101,24 @@ func _derouler() -> void:
 	for i in props.size():
 		if props[i].get("vignette", "") == "banane":
 			rang = i
-	var carte: Control = barre.find_child("vignette_%d" % rang, true, false)
+	var carte: Control = barre.bulle.find_child("vignette_%d" % rang, true, false)
 	_verifier(carte != null, "la carte de la banane est dans la barre")
 	carte.touchee.emit()
 	await _trames()
-	var f: Control = _bureau.couche.fenetre("pictos")
-	var e: Control = f.corps.get_child(0) if f else null
-	_verifier(e != null and e.fiche != null and e.fiche.id == "banane", "Pictos s'ouvre sur la fiche « banane »")
-	_verifier(barre.texte == "" and barre.propositions().is_empty(), "la barre s'est vidée")
-	# Pictos déjà ouvert sur autre chose : la fiche demandée vient quand même.
+	var f: Control = _bureau.couche.fenetre("fiche:banane")
+	var doc: Control = f.corps.get_child(0) if f else null
+	_verifier(doc != null and doc.fiche != null and doc.fiche.id == "banane" and _bureau.couche.fenetre("pictos") == null,
+		"la fiche « banane » s'ouvre dans sa propre fenêtre, sans Pictos")
+	_verifier(barre.texte == "" and not barre.bulle.visible, "la barre s'est vidée, la bulle refermée")
 	await _taper("pomme")
 	barre.valider()
 	await _trames()
-	_verifier(e.fiche != null and e.fiche.id == "pomme", "Entrée prend la première : la fiche « pomme » remplace la précédente")
+	_verifier(_bureau.couche.fenetre("fiche:pomme") != null and _bureau.couche.fenetre("fiche:banane") != null,
+		"Entrée prend la première : « pomme » s'ouvre dans une autre fenêtre, « banane » reste")
 
 	print("--- ④ les touches ---")
-	_bureau.couche.fermer("pictos")
+	_bureau.couche.fermer("fiche:banane")
+	_bureau.couche.fermer("fiche:pomme")
 	await _trames()
 	await _taper("ab")
 	_verifier(_touche(KEY_BACKSPACE) and barre.texte == "A", "retour arrière efface une lettre")
@@ -137,8 +145,8 @@ func _derouler() -> void:
 	PinConfig.ecrire_option("interface", "barre_bureau", false)
 	_bureau._reconstruire()
 	await _trames(4)
-	_verifier(_bureau.barre_texte == null and _bureau.find_child("barre_texte", true, false) == null, "plus de barre")
-	_verifier(is_equal_approx(_bureau.zone_bureau().position.y, 0.0), "les icônes remontent en haut")
+	_verifier(_bureau.barre_texte == null and _bureau.find_child("champ_texte", true, false) == null
+		and _bureau.find_child("bulle_texte", true, false) == null, "plus de champ ni de bulle")
 	PinConfig.effacer_option("interface", "barre_bureau")
 	print("=== %s (%d échec(s)) ===" % ["TOUT VERT" if _echecs == 0 else "ROUGE", _echecs])
 	quit(1 if _echecs > 0 else 0)

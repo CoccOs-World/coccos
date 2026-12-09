@@ -81,7 +81,18 @@ les dossiers dans les trois langues).
 |---|---|
 | **Réglages › Sécurité** | Passer en mode parent · Changer le code PIN |
 | **Pictos** | **Choisir** (cases à cocher sur les fiches) puis **Retirer du jeu** · **Créer une fiche** · **Obtenir des pictos** · **Pictos retirées** (les faire revenir) |
-| **Fiche ouverte** | Retirer du jeu · (fiche famille) Supprimer |
+| **Fiche ouverte** | *(pas encore : Retirer du jeu · fiche famille : Supprimer — aujourd'hui depuis « Choisir » dans Pictos)* |
+| **Dossiers du bureau** (Clavier, Souris…) | **Réinitialiser le dossier** · **Verrouiller / Déverrouiller** les icônes |
+
+**Créer une fiche** (revu le 09/12 au soir, sur le modèle de la pictOthèque — Freddy : « titre,
+catégorie, mots-clés, nature, le reste je m'en fiche ») : une image (fichier de l'appareil), le
+**titre** (le mot tel que la famille le dit ; il vaut dans les trois langues), la **catégorie** (un
+dossier de Pictos, celui qui est ouvert par défaut, ou « Nos pictos seulement »), des **mots-clés**
+(séparés par des virgules, ils font trouver la fiche), la **nature**. CoccOs prépare l'image (carré,
+512 px) et l'écrit dans l'espace famille.
+
+**Obtenir des pictos** · **Pictos retirées** (les faire revenir) |
+| **Fiche ouverte** | *(pas encore : Retirer du jeu · fiche famille : Supprimer — aujourd'hui depuis « Choisir » dans Pictos)* |
 | **Dossiers du bureau** (Clavier, Souris…) | **Réinitialiser le dossier** · **Verrouiller / Déverrouiller** les icônes |
 
 **Créer une fiche** : une image (fichier de l'appareil), le mot en français (anglais et espagnol si
@@ -90,6 +101,18 @@ l'adulte les connaît), la nature (chose, action, ressenti…), le dossier. Cocc
 
 **Obtenir des pictos** : CoccOs lit le catalogue, montre les dossiers et les mots-clés avec le nombre
 de pictos qu'il n'a pas encore ; un appui télécharge tout le dossier ou tout le mot-clé.
+
+## Retours de Freddy après le premier essai (09/12 au soir)
+
+- **Une fiche est un document** : elle s'ouvre dans **sa propre fenêtre** du bureau (« fiche:<id> »,
+  titrée du mot), depuis la barre de texte, une carte de Pictos ou une fiche créée — plus jamais par
+  Pictos. Une fenêtre par fiche ; précédente / suivante feuillettent le dossier d'où l'on vient, dans
+  la même fenêtre. « Ses dossiers » ouvre Pictos.
+- **La barre de texte** (reprise de la V1) est **intégrée à la barre des tâches** : un champ discret
+  « ⌨ Écrire… » après ⠿ ; une bulle s'ouvre côté bureau dès une lettre (le texte, 🔊, ✕, les
+  vignettes). La bande en haut du bureau « faisait un bloc trop massif ». Son réglage oui / non reste.
+- **Deux tailles d'interface**, réglage seulement (Réglages › Bureau › L'écran) : **Grande** (défaut,
+  l'enfant) et **Compacte** (×0,8 : plus de place). Le mode parent ne change pas la taille de lui-même.
 
 ## Arbitrages
 

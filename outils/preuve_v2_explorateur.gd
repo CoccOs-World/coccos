@@ -36,6 +36,12 @@ func _arbre_odoo() -> Array:
 	return tags
 
 
+## Le document d'une fiche ouverte dans sa fenêtre (null sinon).
+func _doc(bureau: Control, id: String) -> Control:
+	var f: Control = bureau.couche.fenetre("fiche:" + id)
+	return f.corps.get_child(0) if f and f.corps.get_child_count() > 0 else null
+
+
 func _initialize() -> void:
 	PinConfig.ecrire_option("v2", "dire_en_ouvrant", false)  # la preuve ne parle pas
 	Langues.langue = "fr"
@@ -85,9 +91,14 @@ func _initialize() -> void:
 	_verifier(not e._message.visible, "pas de message quand il y a du contenu")
 	_verifier(e._chemin.get_child_count() == 3, "le chemin : Pictos › Les habits")
 	e.ouvrir_fiche("pantalon")
-	await process_frame
-	_verifier(e.fiche != null and e.fiche.id == "pantalon", "un appui sur une fiche l'ouvre en grand")
-	var bulles: Array = e.fiche.find_children("langue_*", "Button", true, false)
+	for i in 2:
+		await process_frame
+	# (09/12/2026) La fiche est un document : sa propre fenêtre du bureau, la grille reste.
+	var doc: Control = _doc(bureau, "pantalon")
+	_verifier(doc != null and doc.fiche != null and doc.fiche.id == "pantalon" and e.fiche == null,
+		"un appui sur une fiche l'ouvre dans sa propre fenêtre (un document), la grille reste")
+	_verifier(bureau.couche.fenetre("fiche:pantalon").titre == "pantalon", "la fenêtre porte le mot : « %s »" % bureau.couche.fenetre("fiche:pantalon").titre)
+	var bulles: Array = doc.fiche.find_children("langue_*", "Button", true, false)
 	var textes: Array = bulles.map(func(b: Button) -> String: return b.text)
 	_verifier(textes.size() == 2 and textes.any(func(t: String) -> bool: return t.contains("trousers"))
 		and textes.any(func(t: String) -> bool: return t.contains("pantalón")), "la fiche donne le mot en anglais et en espagnol : %s" % [textes])
@@ -103,15 +114,17 @@ func _initialize() -> void:
 	for i in 3:
 		await process_frame
 	e = bureau.couche.fenetre("pictos").corps.get_child(0)
-	_verifier(e.fiche != null and e.fiche.id == "pantalon" and Langues.mot("pantalon") == "pantalón", "la langue change à la volée, fiche ouverte")
-	_verifier(e.fiche.find_children("langue_fr", "Button", true, false).size() == 1, "en espagnol, la fiche montre le français")
+	doc = _doc(bureau, "pantalon")
+	_verifier(doc != null and doc.fiche.id == "pantalon" and Langues.mot("pantalon") == "pantalón", "la langue change à la volée, fiche ouverte")
+	_verifier(doc.fiche.find_children("langue_fr", "Button", true, false).size() == 1, "en espagnol, la fiche montre le français")
+	_verifier(bureau.couche.fenetre("fiche:pantalon").titre == "pantalón", "le titre de la fiche suit la langue")
 	_verifier((e._chemin.get_child(2) as Button).text == "La ropa", "le chemin suit la langue : %s" % (e._chemin.get_child(2) as Button).text)
 	_verifier(bureau.couche.fenetre("pictos").titre == "Pictos", "le titre de la fenêtre suit la langue")
 	bureau.changer_langue("fr")
 	for i in 3:
 		await process_frame
 	e = bureau.couche.fenetre("pictos").corps.get_child(0)
-	e.fermer_fiche()
+	bureau.couche.fermer("fiche:pantalon")
 	await process_frame
 
 	# Le dossier vide le dit.
@@ -154,8 +167,10 @@ func _initialize() -> void:
 			carte_pomme = c
 	carte_pomme.touchee.emit()
 	await process_frame
-	_verifier(e.fiche != null and e.fiche.id == "pomme", "un résultat de recherche ouvre la fiche directement")
-	e.fermer_fiche()
+	for i in 2:
+		await process_frame
+	_verifier(_doc(bureau, "pomme") != null and _doc(bureau, "pomme").fiche.id == "pomme", "un résultat de recherche ouvre la fiche directement")
+	bureau.couche.fermer("fiche:pomme")
 	e.effacer_recherche()
 	_verifier(e._champ.text == "" and e.mode == "dossier", "effacer revient au dossier")
 

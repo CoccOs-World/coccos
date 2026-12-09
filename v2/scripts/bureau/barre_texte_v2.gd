@@ -1,14 +1,16 @@
 ## CoccOs V2 — la barre de texte du bureau : écrire pour demander (Freddy, 03/12 ; portée en V2 le
-## 09/12/2026). Reprend la barre de la V1 (scripts/barre/barre_bureau.gd, laissée telle quelle) dans
-## les couleurs du thème V2, avec une différence voulue par Freddy : toucher la vignette d'un MOT
-## ouvre sa fiche dans Pictos (la V1 se contentait de la dire).
+## 09/12/2026). Reprend la barre de la V1 (scripts/barre/barre_bureau.gd, laissée telle quelle).
 ##
-## L'enfant tape : les lettres s'écrivent en capitales, la voix les dit, et les vignettes dont le mot
-## commence ainsi arrivent dans la barre — applications, dossiers, pictos, vidéos.
-##   - rien ne correspond → rien ne s'affiche ; Entrée → la première vignette, sinon la voix lit le texte
-##   - haut-parleur → la voix lit ce qui est écrit ; croix ou Échap → tout effacer
-## La barre n'ouvre rien elle-même : elle signale (`demandee`), le bureau donne.
-extends PanelContainer
+## Freddy, 09/12 : la bande en haut du bureau « fait un bloc trop massif » → elle est INTÉGRÉE À LA
+## BARRE DES TÂCHES : un champ discret « ⌨ Écrire… » (le `champ`, que la barre des tâches pose après
+## son bouton ⠿). Dès qu'une lettre est tapée, une BULLE s'ouvre du côté du bureau, collée au champ :
+## ce qui est écrit, 🔊 et ✕, puis les vignettes. La bulle se referme quand le texte est vide.
+## Toucher la vignette d'un picto ouvre sa fiche (une fenêtre-document) ; la barre n'ouvre rien
+## elle-même : elle signale (`demandee`), le bureau donne.
+##
+##   - rien ne correspond → pas de vignette ; Entrée → la première, sinon la voix lit le texte
+##   - 🔊 → la voix lit ce qui est écrit ; ✕ ou Échap → tout effacer
+extends Node
 
 const Style := preload("res://v2/scripts/style_v2.gd")
 const Langues := preload("res://v2/scripts/langues_v2.gd")
@@ -23,22 +25,33 @@ signal demandee(fiche: Dictionary, mot_complet: bool)
 ## Le champ a été touché (le bureau y fait monter le clavier dessiné, au doigt).
 signal touchee
 
-const HAUTEUR_CHAMP := 64.0
-const MARGE := 16.0
 const LONGUEUR_MAX := 24
-const COTE_CARTE := 104
-## La place prise en haut du bureau au repos : les icônes commencent dessous ; les vignettes,
-## elles, passent par-dessus.
-const HAUTEUR_REPOS := 96.0
+const COTE_CARTE := 96
+const LARGEUR_CHAMP := 240.0
+const LARGEUR_BULLE := 760.0
+const ECART := 8.0
 
 ## Rend l'index des vignettes (voir index_barre.gd) ; appelé à la première lettre seulement.
 var fournisseur := Callable()
+## Rend la zone du bureau (Rect2) : la bulle y tient.
+var zone := Callable()
+## "bas", "haut", "gauche", "droite" : le côté de la barre des tâches (la bulle s'ouvre à l'opposé).
+var place := "bas"
+## Sur une barre de côté, le champ n'est qu'un bouton ⌨ (la colonne est étroite).
+var etroit := false
+var cote := 56.0
 var texte := ""
+
+## Le champ, posé dans la barre des tâches.
+var champ: Button
+## La bulle des vignettes, posée sur le bureau (cachée tant que rien n'est écrit).
+var bulle: PanelContainer
 
 var _vignettes: Array = []
 var _index_charge := false
 var _propositions: Array = []
-var _label: Label
+var _texte_champ: Label
+var _texte_bulle: Label
 var _rangee: HFlowContainer
 var _cartes: Array = []
 var _voix_lettres := true
@@ -49,55 +62,78 @@ static func voulue() -> bool:
 	return bool(PinConfig.lire_option("interface", "barre_bureau", not OS.has_feature("android")))
 
 
-func _ready() -> void:
+func _init() -> void:
 	name = "barre_texte"
+
+
+## Construit le champ et la bulle (avant de les poser : le champ dans la barre des tâches,
+## la bulle sur le bureau).
+func construire() -> void:
 	_voix_lettres = bool(PinConfig.lire_option("interface", "barre_voix_lettres", true))
-	add_theme_stylebox_override("panel", Style.boite(Style.SURFACE, Style.TRAIT, 2, Style.RAYON, 10))
-	var colonne := VBoxContainer.new()
-	colonne.add_theme_constant_override("separation", 10)
-	add_child(colonne)
-	var ligne := HBoxContainer.new()
-	ligne.add_theme_constant_override("separation", 10)
-	colonne.add_child(ligne)
-	var champ := PanelContainer.new()
-	champ.name = "champ"
-	champ.custom_minimum_size = Vector2(0, HAUTEUR_CHAMP)
-	champ.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	champ.add_theme_stylebox_override("panel", Style.boite(Style.BOUTON, Style.TRAIT, 2, Style.RAYON_PETIT, 14))
-	champ.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			touchee.emit())
-	ligne.add_child(champ)
+	champ = Button.new()
+	champ.name = "champ_texte"
+	champ.focus_mode = Control.FOCUS_NONE
+	champ.mouse_default_cursor_shape = Control.CURSOR_IBEAM
+	champ.tooltip_text = Langues.t("barre_ecrire")
+	champ.custom_minimum_size = Vector2(cote if etroit else LARGEUR_CHAMP, cote)
+	champ.add_theme_stylebox_override("normal", Style.boite(Style.BOUTON, Style.TRAIT, 2, Style.RAYON_PETIT, 10))
+	champ.add_theme_stylebox_override("hover", Style.boite(Style.BOUTON, Style.ACCENT, 2, Style.RAYON_PETIT, 10))
+	champ.add_theme_stylebox_override("pressed", Style.boite(Style.BOUTON, Style.ACCENT, 2, Style.RAYON_PETIT, 10))
+	champ.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	champ.add_to_group(&"au_doigt")
+	champ.pressed.connect(func() -> void: touchee.emit())
 	var dans := HBoxContainer.new()
-	dans.add_theme_constant_override("separation", 12)
+	dans.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dans.offset_left = 10
+	dans.offset_right = -10
+	dans.add_theme_constant_override("separation", 8)
 	dans.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	champ.add_child(dans)
-	var invite := Style.libelle("⌨", 34, Style.ENCRE_3, false)
-	invite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dans.add_child(invite)
-	_label = Style.libelle("", 40, Style.ENCRE)
-	_label.name = "texte"
-	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_label.clip_text = true
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dans.add_child(_label)
+	var signe := Style.libelle("⌨", 26, Style.ENCRE_2, false)
+	signe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	signe.size_flags_horizontal = Control.SIZE_EXPAND_FILL if etroit else Control.SIZE_FILL
+	dans.add_child(signe)
+	_texte_champ = Style.libelle("", 22, Style.ENCRE_3, false)
+	_texte_champ.name = "texte_champ"
+	_texte_champ.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_texte_champ.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_texte_champ.clip_text = true
+	_texte_champ.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texte_champ.visible = not etroit
+	dans.add_child(_texte_champ)
+
+	bulle = PanelContainer.new()
+	bulle.name = "bulle_texte"
+	bulle.visible = false
+	bulle.mouse_filter = Control.MOUSE_FILTER_STOP
+	bulle.add_theme_stylebox_override("panel", Style.ombre(Style.boite(Style.SURFACE, Style.TRAIT, 2, Style.RAYON, 12), "flottant", 1))
+	var colonne := VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 10)
+	bulle.add_child(colonne)
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", 8)
+	colonne.add_child(ligne)
+	_texte_bulle = Style.libelle("", 32, Style.ENCRE)
+	_texte_bulle.name = "texte"
+	_texte_bulle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_texte_bulle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_texte_bulle.clip_text = true
+	ligne.add_child(_texte_bulle)
 	ligne.add_child(_bouton("dire", "🔊", dire_le_texte, true))
 	ligne.add_child(_bouton("effacer", "✕", vider, false))
 	_rangee = HFlowContainer.new()
 	_rangee.name = "vignettes"
-	_rangee.alignment = FlowContainer.ALIGNMENT_CENTER
-	_rangee.add_theme_constant_override("h_separation", 12)
-	_rangee.add_theme_constant_override("v_separation", 12)
+	_rangee.add_theme_constant_override("h_separation", 10)
+	_rangee.add_theme_constant_override("v_separation", 10)
 	_rangee.visible = false
 	colonne.add_child(_rangee)
-	minimum_size_changed.connect(func() -> void: _ajuster_hauteur.call_deferred())
+	_rafraichir()
 
 
 func _bouton(nom: String, signe: String, action: Callable, plein: bool) -> Button:
-	var b := Style.bouton(signe, 28, plein)
+	var b := Style.bouton(signe, 22, plein)
 	b.name = nom
-	b.custom_minimum_size = Vector2(HAUTEUR_CHAMP, HAUTEUR_CHAMP)
+	b.custom_minimum_size = Vector2(52, 52)
 	b.add_to_group(&"au_doigt")
 	b.pressed.connect(action)
 	return b
@@ -183,7 +219,11 @@ func propositions() -> Array:
 
 
 func _rafraichir() -> void:
-	_label.text = texte
+	if champ == null:
+		return
+	_texte_champ.text = texte if texte != "" else Langues.t("barre_ecrire")
+	_texte_champ.add_theme_color_override("font_color", Style.ENCRE if texte != "" else Style.ENCRE_3)
+	_texte_bulle.text = texte
 	if texte.strip_edges() == "":
 		_propositions = []
 	else:
@@ -200,12 +240,36 @@ func _rafraichir() -> void:
 		_rangee.add_child(carte)
 		_cartes.append(carte)
 	_rangee.visible = not _propositions.is_empty()
-	_ajuster_hauteur.call_deferred()
+	bulle.visible = texte != ""
+	if bulle.visible:
+		_placer_bulle.call_deferred()
 
 
-## La bande reprend sa hauteur naturelle (sa largeur tient aux bords du bureau).
-func _ajuster_hauteur() -> void:
-	size.y = get_combined_minimum_size().y
+## La bulle s'ouvre du côté du bureau, collée au champ, et tient dans la zone du bureau.
+func _placer_bulle() -> void:
+	if bulle == null or not bulle.is_inside_tree() or not champ.is_inside_tree():
+		return
+	var z: Rect2 = zone.call() if zone.is_valid() else bulle.get_parent_area_size()
+	var largeur := minf(LARGEUR_BULLE, z.size.x - 2.0 * ECART)
+	bulle.custom_minimum_size.x = largeur
+	bulle.size = Vector2(largeur, 0)
+	bulle.reset_size()
+	bulle.size.x = largeur
+	var s := bulle.get_combined_minimum_size()
+	var r := champ.get_global_rect()
+	var p := Vector2.ZERO
+	match place:
+		"haut":
+			p = Vector2(r.position.x, z.position.y + ECART)
+		"gauche":
+			p = Vector2(z.position.x + ECART, r.position.y)
+		"droite":
+			p = Vector2(z.end.x - ECART - largeur, r.position.y)
+		_:
+			p = Vector2(r.position.x, z.end.y - ECART - s.y)
+	p.x = clampf(p.x, z.position.x + ECART, maxf(z.position.x + ECART, z.end.x - ECART - largeur))
+	p.y = clampf(p.y, z.position.y + ECART, maxf(z.position.y + ECART, z.end.y - ECART - s.y))
+	bulle.position = p
 
 
 ## Une application ou un dossier garde son icône du bureau ; un picto ou une vidéo est une carte
@@ -214,7 +278,7 @@ func _carte(fiche: Dictionary, rang: int) -> Control:
 	var carte: Control
 	if fiche["type"] == "appli":
 		var ic: Control = Icone.new()
-		ic.preparer(fiche["app"], fiche["nom"], COTE_CARTE - 8, 18, false)
+		ic.preparer(fiche["app"], fiche["nom"], COTE_CARTE - 12, 16, false)
 		ic.lancee.connect(func(_id: String) -> void: choisir(rang))
 		carte = ic
 	else:
@@ -224,7 +288,7 @@ func _carte(fiche: Dictionary, rang: int) -> Control:
 		if fiche.has("vignette"):
 			image = Bibliotheque.texture(fiche["vignette"])
 			couleur = Bibliotheque.couleur(fiche["vignette"])
-		c.preparer(image, fiche["nom"], couleur, COTE_CARTE, 18, 5)
+		c.preparer(image, fiche["nom"], couleur, COTE_CARTE, 16, 4)
 		c.touchee.connect(func() -> void: choisir(rang))
 		c.gardee.connect(func() -> void: choisir(rang))
 		carte = c
@@ -237,15 +301,14 @@ func _carte(fiche: Dictionary, rang: int) -> Control:
 		cadre.add_child(carte)
 		var souligne := ColorRect.new()
 		souligne.color = Style.ACCENT
-		souligne.custom_minimum_size = Vector2(0, 6)
+		souligne.custom_minimum_size = Vector2(0, 5)
 		souligne.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cadre.add_child(souligne)
 		return cadre
 	return carte
 
 
-## L'enfant prend la vignette de ce rang : la barre se vide et le bureau donne (un picto : sa fiche
-## s'ouvre dans Pictos, et c'est la fiche qui dit le mot).
+## L'enfant prend la vignette de ce rang : la barre se vide et le bureau donne.
 func choisir(rang: int) -> void:
 	if rang < 0 or rang >= _propositions.size():
 		return

@@ -35,6 +35,8 @@ const PLACES := ["bas", "haut", "gauche", "droite"]
 const SECTION := "v2_bureau"
 
 var couche: Control
+## (09/12/2026) Le champ de la barre de texte du bureau, posé juste après ⠿ (null : pas de barre).
+var champ_texte: Control = null
 ## id → {nom, couleur} pour les boutons des fenêtres.
 var decrire: Callable
 var lanceur_ouvert := false:
@@ -128,6 +130,8 @@ func _ready() -> void:
 	_bouton_lanceur.add_child(points)
 	ligne.add_child(_bouton_lanceur)
 	_habiller_lanceur()
+	if champ_texte:
+		ligne.add_child(champ_texte)
 	_taches = VBoxContainer.new() if vert else HBoxContainer.new()
 	_taches.name = "taches"
 	_taches.add_theme_constant_override("separation", 8)

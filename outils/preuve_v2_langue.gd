@@ -180,8 +180,8 @@ func _initialize() -> void:
 	_verifier(titres.get("pictos") == "Pictures" and titres.get("reglages") == "Settings" and titres.get("reglage_bureau") == "Desktop",
 		"les titres des fenêtres suivent : %s" % [titres])
 	var e2: Control = bureau.couche.fenetre("pictos").corps.get_child(0)
-	_verifier(e2 != e and e2.navigation.ici == "habits" and e2._champ.text == "cha" and e2.fiche != null and e2.fiche.id == "bonnet",
-		"Pictos garde son dossier, sa recherche « cha » et sa fiche ouverte")
+	_verifier(e2 != e and e2.navigation.ici == "habits" and e2._champ.text == "cha" and bureau.couche.fenetre("fiche:bonnet") != null,
+		"Pictos garde son dossier et sa recherche « cha » ; la fiche « bonnet » garde sa fenêtre")
 	_verifier(e2._champ.placeholder_text == "Look for a word…" and (e2._chemin.get_child(2) as Button).text == "Clothes",
 		"Pictos suit : recherche « %s », chemin « %s »" % [e2._champ.placeholder_text, (e2._chemin.get_child(2) as Button).text])
 	var r2: Control = bureau.couche.fenetre("reglages").corps.get_child(0)

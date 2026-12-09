@@ -45,6 +45,8 @@ const Dossier := preload("res://v2/scripts/bureau/dossier_v2.gd")
 const Retour := preload("res://v2/scripts/bureau/retour_v2.gd")
 const CurseurOS := preload("res://scripts/effets/curseur.gd")
 const ModeParent := preload("res://v2/scripts/mode_parent.gd")
+const DocumentFiche := preload("res://v2/scripts/explorateur/document_fiche_v2.gd")
+const TailleInterface := preload("res://v2/scripts/taille_interface.gd")
 const BarreTexte := preload("res://v2/scripts/bureau/barre_texte_v2.gd")
 const IndexBarre := preload("res://scripts/barre/index_barre.gd")
 const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
@@ -56,6 +58,8 @@ const Tele := preload("res://scripts/tele/tele.gd")
 const COULEUR_PARENT := Color(0.86, 0.42, 0.16)  # donnée
 
 ## Les réglages de l'adulte : une fenêtre, une icône du bureau et du lanceur (apps_v2.gd).
+## Les fenêtres de fiche : « fiche:<id de la vignette> ».
+const PREFIXE_FICHE := "fiche:"
 const REGLAGES := Apps.REGLAGES
 ## Le calque du curseur CoccOs : au-dessus de tout (fenêtres, lanceur, bulles, icône portée).
 const CALQUE_CURSEUR := 100
@@ -84,7 +88,7 @@ var _point_curseur := Vector2.ZERO
 var _souris_dans_fenetre := true
 var _reconstruction_prevue := false
 ## La barre de texte du haut (null si l'adulte l'a retirée) et le clavier dessiné monté pour elle.
-var barre_texte: Control = null
+var barre_texte: Node = null
 var _clavier_barre: Control = null
 var bandeau_parent: PanelContainer
 var _texte_parent: Label
@@ -92,6 +96,7 @@ var _texte_parent: Label
 
 func _ready() -> void:
 	Migration.migrer()
+	TailleInterface.appliquer()  # « Grande » ou « Compacte » (Réglages › Bureau)
 	# La langue retenue (défaut : le français ; une valeur inconnue aussi).
 	Langues.langue = Langues.valide(PinConfig.lire_option("v2", "langue", "fr"))
 	# Le pointeur système est masqué : le curseur CoccOs le remplace (rendu au départ d'un jeu).
@@ -134,7 +139,6 @@ func _construire() -> void:
 	icones.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	icones.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(icones)
-	_poser_barre_texte()
 	repere = Panel.new()
 	repere.name = "repere_case"
 	repere.visible = false
@@ -149,6 +153,9 @@ func _construire() -> void:
 	couche.reserver(BarreTaches.place(), BarreTaches.hauteur())
 	barre = BarreTaches.new()
 	barre.couche = couche
+	_poser_barre_texte()
+	if barre_texte:
+		barre.champ_texte = barre_texte.champ
 	barre.decrire = func(id: String) -> Dictionary:
 		var a := _app(id)
 		var info := {"nom": _titre(id), "couleur": a.get("couleur", Style.ACCENT), "icone": a.get("icone", "")}
@@ -160,6 +167,8 @@ func _construire() -> void:
 	couche.fenetre_fermee.connect(_sur_fermee)
 	barre.eteindre_demande.connect(eteindre)
 	add_child(barre)
+	if barre_texte:
+		add_child(barre_texte.bulle)  # au-dessus des fenêtres
 	_poser_bandeau_parent()
 	# Au-dessus de tout : là où l'on porte une icône prise dans une fenêtre de dossier.
 	calque_glisse = Control.new()
@@ -356,11 +365,7 @@ func _oublier_place(id: String) -> void:
 
 ## La zone du bureau : l'écran moins la barre des tâches (de quelque côté qu'elle soit).
 func zone_bureau() -> Rect2:
-	var z := BarreTaches.zone(size)
-	if BarreTexte.voulue():  # les icônes commencent sous la barre de texte
-		z.position.y += BarreTexte.HAUTEUR_REPOS
-		z.size.y = maxf(0.0, z.size.y - BarreTexte.HAUTEUR_REPOS)
-	return z
+	return BarreTaches.zone(size)
 
 
 ## Le coin haut-gauche de la zone du bureau (décalé si la barre est en haut ou à gauche).
@@ -395,6 +400,7 @@ func lancer_jeu(app: Dictionary) -> void:
 	# Le jeu gère son propre curseur : on lui rend le pointeur système (le calque du curseur
 	# CoccOs part avec le bureau).
 	_pointeur_systeme(true)
+	TailleInterface.neutre()  # le jeu de la V1 garde sa taille d'origine
 	get_tree().change_scene_to_file(app["scene"])
 
 
@@ -512,20 +518,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # --- La barre de texte : écrire pour demander ------------------------------------------------------
 
-## En haut de la zone du bureau, d'un bord à l'autre (sous la barre des tâches si elle est en haut).
+## (Freddy, 09/12) Intégrée à la barre des tâches : son champ y est posé, sa bulle s'ouvre sur le bureau.
 func _poser_barre_texte() -> void:
 	barre_texte = null
 	if not BarreTexte.voulue():
 		return
 	barre_texte = BarreTexte.new()
-	barre_texte.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	var z := BarreTaches.zone(Vector2(1000, 1000))  # seuls les retraits comptent ici
-	barre_texte.offset_left = z.position.x + BarreTexte.MARGE
-	barre_texte.offset_right = -(1000.0 - z.end.x) - BarreTexte.MARGE
-	barre_texte.offset_top = z.position.y + 10.0
+	barre_texte.place = BarreTaches.place()
+	barre_texte.etroit = BarreTaches.verticale()
+	barre_texte.cote = roundf(BarreTaches.hauteur() - 20)
+	barre_texte.zone = zone_bureau
 	barre_texte.fournisseur = vignettes_barre
 	barre_texte.demandee.connect(_sur_demande_barre)
 	barre_texte.touchee.connect(_basculer_clavier_barre)
+	barre_texte.construire()
 	add_child(barre_texte)
 
 
@@ -567,7 +573,7 @@ func _sur_demande_barre(fiche: Dictionary, _mot_complet: bool) -> void:
 		"appli":
 			ouvrir(fiche["id"])
 		"mot":
-			ouvrir("pictos", {"fiche": fiche["vignette"]})
+			ouvrir_fiche(fiche["vignette"])
 		"video":
 			Videotheque.a_ouvrir = fiche["video"]
 			ouvrir("tele")
@@ -777,6 +783,12 @@ func _app(id: String) -> Dictionary:
 		return REGLAGES
 	if id.begins_with("reglage_"):
 		return Panneaux.par_fenetre(id)
+	if id.begins_with(PREFIXE_FICHE):
+		var v := id.trim_prefix(PREFIXE_FICHE)
+		if Bibliotheque.vignette(v).is_empty():
+			return {}
+		return {"id": id, "genre": "fiche", "couleur": Bibliotheque.couleur(v), "taille": Vector2(860, 540),
+			"icone": Apps.PICTOS["icone"]}
 	return Apps.par_id(id)
 
 
@@ -785,7 +797,19 @@ func _titre(id: String) -> String:
 		return Langues.t("reglages")
 	if id.begins_with("reglage_"):
 		return Langues.t("panneau_" + id.trim_prefix("reglage_"))
+	if id.begins_with(PREFIXE_FICHE):
+		var f: Control = couche.fenetre(id) if couche else null
+		var contenu: Control = f.corps.get_child(0) if f and f.corps.get_child_count() > 0 else null
+		return Langues.mot(contenu.id if contenu and contenu.get("id") else id.trim_prefix(PREFIXE_FICHE))
 	return Apps.nom(_app(id))
+
+
+# --- Les fiches, comme des documents ---------------------------------------------------------------
+
+## Ouvre une fiche dans sa propre fenêtre (Freddy, 09/12 : « comme un document »). `liste` : ce que
+## précédente / suivante y feuillettent (le dossier de Pictos d'où l'on vient).
+func ouvrir_fiche(id: String, liste: Array = []) -> Control:
+	return ouvrir(PREFIXE_FICHE + id, {"fiche": id, "liste": liste})
 
 
 ## Fermer le panneau de configuration ferme aussi ses fenêtres : rien ne reste ouvert pour l'enfant.
@@ -801,7 +825,19 @@ func _contenu(id: String, app: Dictionary) -> Control:
 	if id == "pictos":
 		var e: Control = Explorateur.new()
 		e.langue_changee.connect(changer_langue)
+		e.ouvrir_document.connect(ouvrir_fiche)
 		return e
+	if app.get("genre", "") == "fiche":
+		var doc: Control = DocumentFiche.new()
+		doc.id = id.trim_prefix(PREFIXE_FICHE)
+		doc.aller_dossier.connect(func(tag: String) -> void: ouvrir("pictos", {"dossier": tag}))
+		doc.titre_change.connect(func(titre: String) -> void:
+			var f: Control = couche.fenetre(id)
+			if f:
+				f.titre = titre
+				f.rafraichir()
+				barre.redessiner())
+		return doc
 	if id == REGLAGES["id"]:
 		var r: Control = Reglages.new()
 		r.panneau_demande.connect(func(p: String) -> void: ouvrir("reglage_" + p))

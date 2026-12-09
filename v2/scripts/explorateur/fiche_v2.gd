@@ -18,6 +18,9 @@ signal aller_dossier(tag: String)
 signal autre_fiche(id: String)
 
 var id := ""
+## (09/12/2026) Vrai quand la fiche est un DOCUMENT, dans sa propre fenêtre du bureau (Freddy :
+## « que les fiches aient leur objet autonome ») : ni voile ni croix, la fenêtre a les siens.
+var document := false
 var _source
 var _liste: Array = []
 var _dire := true
@@ -34,19 +37,23 @@ func preparer(source, id_fiche: String, liste: Array, dire_le_mot := true) -> vo
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var voile := ColorRect.new()
-	voile.color = Color(Style.OMBRE, 0.45)
-	voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	voile.gui_input.connect(func(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
-			fermer())
-	add_child(voile)
+	if not document:
+		var voile := ColorRect.new()
+		voile.color = Color(Style.OMBRE, 0.45)
+		voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		voile.gui_input.connect(func(e: InputEvent) -> void:
+			if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+				fermer())
+		add_child(voile)
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 	var panneau := PanelContainer.new()
-	panneau.add_theme_stylebox_override("panel", Style.ombre(Style.boite(Style.SURFACE, Style.TRAIT, 3, 30, 24), "flottant", 1))
+	if document:
+		panneau.add_theme_stylebox_override("panel", Style.boite(Style.SURFACE, Color.TRANSPARENT, 0, 0, 12))
+	else:
+		panneau.add_theme_stylebox_override("panel", Style.ombre(Style.boite(Style.SURFACE, Style.TRAIT, 3, 30, 24), "flottant", 1))
 	centre.add_child(panneau)
 	var etroite := size.x < 760
 	var rang := BoxContainer.new()
@@ -75,11 +82,12 @@ func _ready() -> void:
 	var espace := Control.new()
 	espace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tete.add_child(espace)
-	var croix := Style.bouton("✕", 26)
-	croix.custom_minimum_size = Vector2(60, 60)
-	croix.tooltip_text = Langues.t("fenetre_fermer")
-	croix.pressed.connect(fermer)
-	tete.add_child(croix)
+	if not document:
+		var croix := Style.bouton("✕", 26)
+		croix.custom_minimum_size = Vector2(60, 60)
+		croix.tooltip_text = Langues.t("fenetre_fermer")
+		croix.pressed.connect(fermer)
+		tete.add_child(croix)
 
 	droite.add_child(_titre(Langues.t("autres_langues")))
 	var langues := HFlowContainer.new()
@@ -139,7 +147,7 @@ func fermer() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if not document and event.is_action_pressed("ui_cancel"):
 		fermer()
 		get_viewport().set_input_as_handled()
 
