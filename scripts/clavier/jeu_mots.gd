@@ -1,6 +1,7 @@
 ## Les mots — deuxième jeu clavier (idée Freddy, inspirée par Isabella).
-## Un mot de la liste « mots à apprendre » (réglages adulte → Clavier) s'affiche
-## en tuiles ; l'enfant retape ses lettres dans l'ordre :
+## Un mot de la pictOthèque (la bibliothèque de vignettes), dans la langue
+## choisie au bureau V2 (fr, en ou es), s'affiche en tuiles ; l'enfant retape
+## ses lettres dans l'ordre :
 ##   - lettre juste  → la tuile se colore + gerbe d'étoiles + la voix dit la lettre
 ##   - lettre fausse → rien (ni rouge ni son : la bonne lettre seule fait avancer)
 ##   - mot complété  → explosion de fleurs + pop joyeux + la voix dit le mot,
@@ -19,7 +20,26 @@ const Voix := preload("res://scripts/voix.gd")
 const Tactile := preload("res://scripts/tactile.gd")
 const CHEMIN_BUREAU := "res://scenes/bureau.tscn"
 const Lancement := preload("res://scripts/lancement.gd")
-const CHEMIN_CONFIG := "user://config.cfg"
+const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
+const Langues := preload("res://v2/scripts/langues_v2.gd")
+const PinConfig := preload("res://scripts/pin_config.gd")
+const Carte := preload("res://v2/scripts/carte_v2.gd")
+
+## Les lettres que l'on tape partout, puis celles qu'ajoute chaque langue.
+const LETTRES_COMMUNES := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const LETTRES_EN_PLUS := {
+	"fr": "ÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ",
+	"en": "",
+	"es": "ÑÁÉÍÓÚÜ",
+}
+## (Freddy, 09/12/2026) La lettre SANS accent remplace toujours la lettre accentuée : un clavier
+## sans caractères spéciaux (QWERTY, clavier dessiné de la tablette) tape « BANO » pour BAÑO.
+## La lettre accentuée elle-même reste juste, bien sûr.
+const SANS_ACCENT := {
+	"À": "A", "Â": "A", "Ä": "A", "Á": "A", "É": "E", "È": "E", "Ê": "E", "Ë": "E",
+	"Î": "I", "Ï": "I", "Í": "I", "Ô": "O", "Ö": "O", "Ó": "O",
+	"Ù": "U", "Û": "U", "Ü": "U", "Ú": "U", "Ç": "C", "Ñ": "N",
+}
 
 const MOTS_DEFAUT := ["ISABELLA", "PAPA", "MAMAN"]
 const COULEUR_BOUTON_QUITTER := Color(0.85, 0.35, 0.30)
@@ -47,10 +67,13 @@ var _Clavier: GDScript
 var _clavier: Control = null
 var _mots := []
 var _mot_cible := ""
+var _id_cible := ""             # l'id de la vignette du mot courant ("" pour un mot de repli)
+var _id_du_mot := {}            # mot (majuscules) → id de sa vignette
+var _langue := "fr"             # la langue du jeu (celle du bureau V2)
 var _position := 0
 var _en_transition := false
-var _banque: RefCounted = null   # la banque du classeur (mots + pictos)
-var _picto_mot: Control = null   # le pictogramme montré à la complétion
+var _picto_mot: Control = null   # la grande vignette (carte de Pictos) du mot courant
+var _zone_image: AspectRatioContainer  # la place de la vignette, au-dessus des lettres
 
 var _ligne_tuiles: HBoxContainer
 var _tuiles := []  # [PanelContainer, StyleBoxFlat, Label] par lettre
@@ -68,14 +91,27 @@ func _ready() -> void:
 	_calque_effets = Node2D.new()
 	add_child(_calque_effets)
 
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	if Tactile.actif():
-		centre.offset_bottom = -_Clavier.HAUTEUR  # les tuiles remontent au-dessus du clavier
-	add_child(centre)
+	# (Freddy, 09/12) La GRANDE VIGNETTE en haut, dès le début, et les lettres du mot dessous —
+	# comme le mot écrit sous une vignette. En tactile, le tout remonte au-dessus du clavier.
+	var pile := VBoxContainer.new()
+	pile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pile.offset_top = 28
+	pile.offset_bottom = -36 - (_Clavier.HAUTEUR if Tactile.actif() else 0.0)
+	pile.add_theme_constant_override("separation", 28)
+	pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pile)
+	_zone_image = AspectRatioContainer.new()
+	_zone_image.ratio = 1.0
+	_zone_image.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_zone_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pile.add_child(_zone_image)
 	_ligne_tuiles = HBoxContainer.new()
+	_ligne_tuiles.alignment = BoxContainer.ALIGNMENT_CENTER
 	_ligne_tuiles.add_theme_constant_override("separation", 14)
-	centre.add_child(_ligne_tuiles)
+	pile.add_child(_ligne_tuiles)
+	# (Freddy, 09/12) La fête — fleurs et étoiles — passe DEVANT la vignette et les lettres
+	# (la croix, la coccinelle-curseur et le clavier dessiné, ajoutés après, restent au-dessus).
+	move_child(_calque_effets, pile.get_index())
 
 	_creer_bouton_quitter()
 	var dossier: String = (get_script() as GDScript).resource_path.get_base_dir()
@@ -118,41 +154,45 @@ func _creer_lecteurs() -> void:
 		_lecteurs[nom] = lecteur
 
 
-## Les mots du jeu = liste manuelle (réglages adulte, [clavier] mots)
-## + LES MOTS DU CLASSEUR (idée Freddy 2026-07-08 : le classeur est LA banque
-## de vocabulaire de la plateforme — catégories Personnes avec photos, animaux,
-## aliments… taper le mot qu'on sait « dire » en vignette = le pont
-## communication → écriture). Filtre des mots tapables : un seul mot, lettres
-## uniquement, ≤ 12 caractères ; en mode tactile, les accentués sortent aussi
-## (le clavier dessiné n'a pas d'accents).
+## Les mots du jeu = LES MOTS DE LA PICTOTHÈQUE, et eux seuls (décision Freddy
+## 09/12/2026 : l'ancien classeur et la liste de l'adulte sortent du jeu).
+## Chaque vignette donne son mot dans la langue choisie au bureau V2
+## (PinConfig [v2] langue) — taper le mot qu'on sait « dire » en vignette = le
+## pont communication → écriture, dans la langue de l'enfant. Le jeu relit la
+## langue lui-même : lancé seul (--app), il la suit aussi.
+## Deux vignettes au même mot (« baño ») n'en font qu'un : une chose l'emporte sur un lieu
+## (BAÑO montre le bain, pas les toilettes — Freddy 09/12), sinon la première garde l'image.
 func _charger_mots() -> void:
-	var cfg := ConfigFile.new()
+	_langue = Langues.valide(PinConfig.lire_option("v2", "langue", "fr"))
+	Langues.langue = _langue
 	_mots = []
-	if cfg.load(CHEMIN_CONFIG) == OK:
-		for mot in cfg.get_value("clavier", "mots", PackedStringArray()):
-			var propre: String = String(mot).strip_edges().to_upper()
-			if propre != "" and not propre in _mots:
-				_mots.append(propre)
-	_banque = (load("res://scripts/classeur/banque.gd") as GDScript).charger()
-	for id in _banque.ids_vignettes():
-		var mot: String = String(_banque.mot(id)).strip_edges().to_upper()
-		if _mot_tapable(mot) and not mot in _mots:
+	_id_du_mot = {}
+	var tactile := Tactile.actif()
+	for v: Dictionary in Bibliotheque.vignettes():
+		var id: String = v["id"]
+		var mot: String = Langues.mot(id, _langue).strip_edges().to_upper()
+		if not _mot_tapable(mot, _langue, tactile):
+			continue
+		if not _id_du_mot.has(mot):
 			_mots.append(mot)
+			_id_du_mot[mot] = id
+		elif v.get("nature", "") == "chose" and Bibliotheque.vignette(_id_du_mot[mot]).get("nature", "") != "chose":
+			_id_du_mot[mot] = id  # même mot : l'objet l'emporte sur le lieu (BAÑO = le bain, Freddy 09/12)
 	if _mots.is_empty():
 		_mots = MOTS_DEFAUT.duplicate()
 
 
-## Un mot du classeur entre dans le jeu s'il se TAPE bien : un seul mot,
-## lettres uniquement, pas trop long — et sans accents en mode tactile.
-func _mot_tapable(mot: String) -> bool:
+## Un mot entre dans le jeu s'il se TAPE bien : un seul mot, lettres uniquement,
+## de 2 à 12 caractères. A–Z partout, plus les lettres de la langue (accents
+## français ; Ñ et ÁÉÍÓÚÜ en espagnol). Depuis le 09/12, le mode tactile les garde
+## aussi : la lettre sans accent du clavier dessiné les remplace (SANS_ACCENT).
+static func _mot_tapable(mot: String, langue := "fr", _tactile := false) -> bool:
 	if mot.length() < 2 or mot.length() > 12:
 		return false
-	var sans_accents := Tactile.actif()
+	var admises: String = LETTRES_COMMUNES + String(LETTRES_EN_PLUS.get(langue, ""))
 	for i in mot.length():
-		var caractere := mot[i]
-		if not "ABCDEFGHIJKLMNOPQRSTUVWXYZ".contains(caractere):
-			if sans_accents or not "ÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ".contains(caractere):
-				return false
+		if not admises.contains(mot[i]):
+			return false
 	return true
 
 
@@ -168,6 +208,7 @@ func _nouveau_mot() -> void:
 		while candidat == _mot_cible:
 			candidat = _mots.pick_random()
 	_mot_cible = candidat
+	_id_cible = String(_id_du_mot.get(candidat, ""))
 	_position = 0
 	for tuile in _tuiles:
 		tuile[0].queue_free()
@@ -175,6 +216,7 @@ func _nouveau_mot() -> void:
 	for i in _mot_cible.length():
 		_tuiles.append(_creer_tuile(_mot_cible[i]))
 	_maj_tuiles()
+	_poser_vignette()
 	_prononcer(_mot_cible)
 
 
@@ -241,9 +283,14 @@ func _input(event: InputEvent) -> void:
 	if event.unicode == 0:
 		return
 	var caractere := char(event.unicode).to_upper()
-	if _position < _mot_cible.length() and caractere == _mot_cible[_position]:
+	if _position < _mot_cible.length() and lettre_convient(caractere, _mot_cible[_position]):
 		_lettre_juste()
 	# Lettre fausse : rien — ni rouge, ni son. La bonne lettre seule fait avancer.
+
+
+## La touche tapée convient à la lettre attendue : la même lettre, ou sa forme sans accent.
+static func lettre_convient(tapee: String, attendue: String) -> bool:
+	return tapee == attendue or tapee == String(SANS_ACCENT.get(attendue, attendue))
 
 
 ## Lettre juste : la tuile se remplit, gerbe d'étoiles, la voix dit la lettre.
@@ -262,21 +309,21 @@ func _lettre_juste() -> void:
 		_mot_complete()
 
 
-## Mot complété : explosion de fleurs + pop joyeux + la voix dit le mot —
-## et si le mot a une vignette au classeur, SON IMAGE apparaît (taper « MAMAN »
-## fait apparaître la photo de maman : le mot écrit devient la chose).
+## Mot complété : explosion de fleurs + pop joyeux + la voix dit le mot,
+## et la grande vignette au-dessus saute de joie.
 func _mot_complete() -> void:
 	_en_transition = true
 	_lecteurs["pop"].play()
-	_montrer_picto_du_mot()
+	_feter_vignette()
 	for tuile_infos in _tuiles:
 		var tuile: PanelContainer = tuile_infos[0]
 		var ou: Vector2 = tuile.global_position + tuile.size / 2.0
-		_poser_fleur(ou, randf_range(16, 22), randf_range(0.0, 0.25))
+		# Les fleurs fleurissent AUTOUR des tuiles (au-dessus et au-dessous), sans cacher
+		# les lettres : le mot reste lisible pendant que la voix le dit.
 		for i in 3:
-			var angle := TAU * randf()
-			_poser_fleur(ou + Vector2.from_angle(angle) * randf_range(40, 90),
-				randf_range(10, 16), randf_range(0.1, 0.5))
+			var cote := -1.0 if i % 2 == 0 else 1.0
+			_poser_fleur(ou + Vector2(randf_range(-40, 40), cote * randf_range(70, 95)),
+				randf_range(12, 18), randf_range(0.0, 0.4))
 	await get_tree().create_timer(0.7).timeout
 	if not is_inside_tree():
 		return
@@ -288,39 +335,57 @@ func _mot_complete() -> void:
 	_en_transition = false
 
 
-## L'image de la vignette du classeur portant ce mot, en douceur au-dessus des
-## tuiles (rien si le mot n'a pas de vignette — la fête aux fleurs suffit).
-func _montrer_picto_du_mot() -> void:
-	if _banque == null:
+## La grande vignette du mot courant, telle que Pictos la montre (plaque crème, bordure de la
+## couleur de sa nature), posée dès le début du mot : l'enfant voit la chose, l'entend, et tape
+## son nom. Pas de mot écrit dans la carte : ce sont les tuiles dessous qui l'écrivent.
+## Rien pour un mot de repli sans vignette, ou si l'image manque.
+func _poser_vignette() -> void:
+	if _id_cible == "":
 		return
-	for id in _banque.ids_vignettes():
-		if String(_banque.mot(id)).strip_edges().to_upper() != _mot_cible:
-			continue
-		var texture: ImageTexture = _banque.texture(id)
-		if texture == null:
-			return
-		_picto_mot = TextureRect.new()
-		_picto_mot.texture = texture
-		_picto_mot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_picto_mot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_picto_mot.size = Vector2(220, 220)
-		_picto_mot.position = get_viewport_rect().size / 2.0 - Vector2(110, 340)
-		_picto_mot.pivot_offset = Vector2(110, 110)
-		_picto_mot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_picto_mot)
-		_picto_mot.scale = Vector2.ZERO
-		var animation := create_tween()
-		animation.tween_property(_picto_mot, "scale", Vector2.ONE, 0.4) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var texture: Texture2D = Bibliotheque.texture(_id_cible)
+	if texture == null:
 		return
+	var carte: PanelContainer = Carte.new()
+	carte.preparer(texture, "", Bibliotheque.couleur(_id_cible), 120, 0, 12)
+	carte.mouse_filter = Control.MOUSE_FILTER_IGNORE  # elle se regarde : le jeu se joue au clavier
+	carte.resized.connect(func() -> void: carte.pivot_offset = carte.size / 2.0)
+	_picto_mot = carte
+	_zone_image.add_child(carte)
+	carte.scale = Vector2(0.6, 0.6)
+	carte.modulate.a = 0.0
+	var arrivee := create_tween().set_parallel()
+	arrivee.tween_property(carte, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	arrivee.tween_property(carte, "modulate:a", 1.0, 0.25)
 
 
-## Enregistrement (lang/<code>/voix/) s'il existe, synthèse vocale sinon.
+## Mot fini : la vignette saute de joie (elle grossit un instant puis revient).
+func _feter_vignette() -> void:
+	if _picto_mot == null:
+		return
+	# Une couronne de fleurs et une gerbe d'étoiles jaillissent de la vignette, au premier plan.
+	var r: Rect2 = _picto_mot.get_global_rect()
+	var centre := r.get_center()
+	var rayon := minf(r.size.x, r.size.y) / 2.0
+	for i in 10:
+		var angle := TAU * i / 10.0 + randf_range(-0.2, 0.2)
+		_poser_fleur(centre + Vector2.from_angle(angle) * rayon * randf_range(0.75, 1.05),
+			randf_range(18, 28), randf_range(0.0, 0.35))
+	for i in 14:
+		var direction := Vector2.from_angle(randf() * TAU)
+		_poser_etoile(centre + direction * rayon * 0.3, COULEURS_TRAINEE.pick_random(), randf_range(16, 24),
+			direction * randf_range(220, 420), 260.0, randf_range(0.9, 1.3))
+	var saut := create_tween()
+	saut.tween_property(_picto_mot, "scale", Vector2(1.08, 1.08), 0.18).set_trans(Tween.TRANS_SINE)
+	saut.tween_property(_picto_mot, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Dans la langue du jeu : le français par la voix de CoccOs (enregistrements
+## lang/fr/voix/, puis synthèse) comme avant ; l'anglais et l'espagnol par la
+## synthèse du système dans leur langue (Langues.dire). Une lettre seule passe
+## par la catégorie « lettres », un mot par « mots ».
 func _prononcer(texte: String) -> void:
-	if texte.length() == 1:
-		Voix.dire(self, texte, "lettres")
-	else:
-		Voix.dire(self, texte, "mots")
+	var categorie := "lettres" if texte.length() == 1 else "mots"
+	Langues.dire(self, texte, categorie, _langue)
 
 
 # --- Fabriques d'effets ---------------------------------------------------------

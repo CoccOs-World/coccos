@@ -21,6 +21,7 @@ personnages (actions, ressentis…). Les images déjà livrées ne sont pas repr
 Usage :  python3 outils/bibliotheque/preparer.py [dossier_source] [dossier_sortie]
                  [--seulement nom1,nom2]   ne prépare que ces vignettes (les autres ne bougent pas)
                  [--sans-lisere]           n'ajoute aucun liseré
+                 [--avec-lisere nom1,nom2] liseré sur ces images pâles, quelle que soit leur nature
 Dépendances : Pillow et numpy, rien d'autre.
 """
 import sys
@@ -291,6 +292,13 @@ def main() -> int:
         i = args.index("--seulement")
         seulement = {n.strip() for n in args[i + 1].split(",") if n.strip()} if i + 1 < len(args) else set()
         del args[i:i + 2]
+    # (09/12) --avec-lisere nom1,nom2 : ces images reçoivent le liseré si elles sont pâles, quelle
+    # que soit leur nature (ex. « faire pipi » : une action, mais dessinée comme un objet).
+    avec_lisere = set()
+    if "--avec-lisere" in args:
+        i = args.index("--avec-lisere")
+        avec_lisere = {n.strip() for n in args[i + 1].split(",") if n.strip()} if i + 1 < len(args) else set()
+        del args[i:i + 2]
     positionnels = [a for a in args if not a.startswith("--")]
     source = Path(positionnels[0]) if len(positionnels) > 0 else racine / "sources"
     sortie = Path(positionnels[1]) if len(positionnels) > 1 else racine / "images"
@@ -311,7 +319,7 @@ def main() -> int:
     print("%-22s %9s %9s  %s" % ("vignette", "avant", "après", "lisibilité"))
     for fichier in fichiers:
         try:
-            r = preparer(fichier, sortie / (fichier.stem + ".webp"), natures.get(fichier.stem, ""), lisere)
+            r = preparer(fichier, sortie / (fichier.stem + ".webp"), "chose" if fichier.stem in avec_lisere else natures.get(fichier.stem, ""), lisere)
         except Exception as erreur:  # une image illisible n'arrête pas les autres
             print("%-22s ÉCHEC : %s" % (fichier.stem, erreur))
             continue

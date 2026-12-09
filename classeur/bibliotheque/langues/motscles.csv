@@ -2,6 +2,9 @@ fr;en;es
 actions;actions;acciones
 aider;help;ayudar
 aliments;food;alimentos
+ami;friend;amigo
+aplatir;flatten;aplanar
+appuyer;press;apretar
 arrêter;stop;parar
 baignoire;bathtub;bañera
 bain;bath;baño
@@ -10,6 +13,8 @@ bobo;ouch;pupa
 boire;drink;beber
 bois;drink;bebo
 bonbons;sweets;chuches
+boudin;snake;churro
+bricolage;making things;manualidades
 brosse;brush;cepillo
 brosser;brush;cepillar
 bébé;baby;bebé
@@ -17,61 +22,94 @@ cabinet;loo;váter
 caca;poo;caca
 chagrin;sorrow;pena
 chamallow;marshmallow;malvavisco
+change;change;cambiar
+chaussures;shoes;zapatos
 cheveux;hair;pelo
+ciseaux;scissors;tijeras
+compter;count;contar
+copine;friend;amiga
 couper;cut;cortar
+couteau;knife;cuchillo
+couvercle;lid;tapa
 couverts;cutlery;cubiertos
 cuillère;spoon;cuchara
 cuire;cook;cocer
 cuisine;kitchen;cocina
 dents;teeth;dientes
+dessiner;draw;dibujar
 doigts;fingers;dedos
 dormir;sleep;dormir
 douleur;pain;dolor
+déchets;rubbish;basura
+découper;cut out;recortar
 eau;water;agua
+ensemble;together;juntos
 essuyer;wipe;secar
 faim;hunger;hambre
 fatigué;tired;cansado
+fermer;close;cerrar
+fille;girl;niña
+forme;shape;forma
 fruits;fruit;frutas
 fâché;cross;enojado
+garçon;boy;niño
 gilet;cardigan;chaqueta
 habits;clothes;ropa
 heureux;glad;feliz
 igname;yam;ñame
+jeter;throw;tirar
 joie;joy;alegría
 joyeux;joyful;alegre
 lait;milk;leche
 laver;wash;lavar
+main;hand;mano
 mains;hands;manos
 mal au ventre;tummy ache;dolor de barriga
 mandarine;mandarin;mandarina
 mange;eat;como
 manger;eat;comer
+marteau;hammer;martillo
 mouchoir;tissue;pañuelo
 mousse;foam;espuma
 météo;weather;tiempo
+nettoyer;clean;limpiar
 nez;nose;nariz
 non;no;no
 nuit;night;noche
 orage;storm;tormenta
 orange;orange;naranja
 orteils;toes;dedos del pie
+outils;tools;herramientas
 papier;paper;papel
 parler;talk;hablar
 pas content;not happy;descontento
 peigne;comb;peine
+peinture;paint;pintura
+personnage;character;personaje
 pieds;feet;pies
+pinceau;paintbrush;pincel
 pipi;pee;pipí
 pluie;rain;lluvia
+pot;pot;bote
+pâte à modeler;play dough;plastilina
 repos;rest;descanso
 rhume;cold;resfriado
+rouleau à pâtisserie;rolling pin;rodillo
 s'il te plaît;please;por favor
 savon;soap;jabón
+scratch;velcro;velcro
 sentir;smell;oler
 serein;peaceful;sereno
+serviette;towel;toalla
+slip;pants;calzoncillos
 soif;thirst;sed
 soleil;sun;sol
 sommeil;sleepy;sueño
+sous-vêtement;underwear;ropa interior
 sécher;dry;secar
+tablier;apron;delantal
+tenir;hold;sujetar
+toilettes;toilet;váter
 tranquille;quiet;tranquilo
 tristesse;sadness;tristeza
 ustensiles;utensils;utensilios
@@ -79,3 +117,4 @@ verre;glass;vaso
 visage;face;cara
 vêtements;clothing;ropa de vestir
 wc;wc;wc
+étoile;star;estrella

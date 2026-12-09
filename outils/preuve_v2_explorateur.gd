@@ -78,7 +78,10 @@ func _initialize() -> void:
 	e.ouvrir_sur("habits")
 	await process_frame
 	_verifier(e.navigation.ici == "habits" and e.fiches_montrees.has("bonnet"), "« Les habits » s'ouvre sur ses fiches")
-	_verifier(e.fiches_montrees.size() == 18, "ses 18 fiches (17 habits + s'habiller) : %d" % e.fiches_montrees.size())
+	# (09/12) Le compte suit la bibliothèque : toutes les vignettes qui portent le tag « habits ».
+	var nb_habits: int = e.source.fiches_de("habits").size()
+	_verifier(e.fiches_montrees.size() == nb_habits and nb_habits >= 18,
+		"ses %d fiches (tag « habits ») : %d" % [nb_habits, e.fiches_montrees.size()])
 	_verifier(not e._message.visible, "pas de message quand il y a du contenu")
 	_verifier(e._chemin.get_child_count() == 3, "le chemin : Pictos › Les habits")
 	e.ouvrir_fiche("pantalon")

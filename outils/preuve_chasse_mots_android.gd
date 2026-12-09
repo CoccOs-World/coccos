@@ -263,9 +263,11 @@ func _mots() -> void:
 	var marge := (clavier.get_child(0) as MarginContainer).get_theme_constant("margin_bottom")
 	_verifier("M marge basse du clavier d'origine (%d px)" % MARGE_ORIGINE, marge == MARGE_ORIGINE, "%d" % marge)
 	var centre: Control = (_jeu.get("_ligne_tuiles") as Control).get_parent()
-	_verifier("M tuiles au-dessus du clavier comme a l'origine (plein ecran, bas a -%d)" % int(HAUTEUR_CLAVIER),
-		is_equal_approx(centre.offset_bottom, -HAUTEUR_CLAVIER) and is_equal_approx(centre.offset_top, 0.0),
-		"offsets haut %.0f bas %.0f" % [centre.offset_top, centre.offset_bottom])
+	# (09/12) Nouvelle mise en page : grande vignette en haut, tuiles dessous, le tout au-dessus du clavier.
+	var bas_tuiles: float = (_jeu.get("_ligne_tuiles") as Control).get_global_rect().end.y
+	_verifier("M tuiles au-dessus du clavier (pile plein ecran, bas sous -%d)" % int(HAUTEUR_CLAVIER),
+		centre.offset_bottom <= -HAUTEUR_CLAVIER and bas_tuiles <= r.position.y,
+		"offsets haut %.0f bas %.0f, bas des tuiles %.0f, haut du clavier %.0f" % [centre.offset_top, centre.offset_bottom, bas_tuiles, r.position.y])
 	# Le doigt glisse : le curseur suit SOUS le doigt (aucune pointe decalee)
 	var de := Vector2(500, 300)
 	var a := Vector2(620, 360)
