@@ -172,3 +172,47 @@ keystore/debug_password=""
 keystore/release=""
 keystore/release_user=""
 keystore/release_password=""
+
+; --- CoccOs V2 (09/12/2026) : APK d'essai À CÔTÉ de l'APK public (paquet fr.coccos.v2).
+;     La fonction « v2 » fait démarrer le bureau V2 (project.godot : run/main_scene.v2).
+;     Commande : godot --headless --path . --export-debug "Android V2"
+[preset.4]
+
+name="Android V2"
+platform="Android"
+runnable=true
+advanced_options=false
+dedicated_server=false
+custom_features="v2"
+export_filter="all_resources"
+include_filter="lang/**,classeur/**,voix_android/**"
+exclude_filter=""
+export_path="../installeur/android/coccos-v2.apk"
+patches=PackedStringArray()
+encryption_include_filters=""
+encryption_exclude_filters=""
+seed=0
+encrypt_pck=false
+encrypt_directory=false
+script_export_mode=2
+
+[preset.4.options]
+
+custom_template/debug=""
+custom_template/release=""
+gradle_build/use_gradle_build=true
+architectures/armeabi-v7a=false
+architectures/arm64-v8a=true
+permissions/internet=true
+permissions/access_wifi_state=true
+version/code=1
+version/name="0.1.31.40"
+package/unique_name="fr.coccos.v2"
+package/name="CoccOs V2"
+launcher_icons/main_192x192="res://assets/android/icone_192.png"
+launcher_icons/adaptive_foreground_432x432="res://assets/android/icone_adaptive_fg.png"
+launcher_icons/adaptive_background_432x432="res://assets/android/icone_adaptive_bg.png"
+keystore/debug=""
+keystore/debug_user=""
+keystore/debug_password=""
+
