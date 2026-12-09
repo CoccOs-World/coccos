@@ -127,8 +127,9 @@ func _initialize() -> void:
 	bureau.couche.fermer("fiche:pantalon")
 	await process_frame
 
-	# Le dossier vide le dit.
-	e.ouvrir_sur("action")
+	# Le dossier vide le dit (« Agir » est rempli depuis le 09/12 : un dossier vide posé pour l'essai).
+	e.source._dossiers["vide_essai"] = {"tag": "vide_essai", "parent": "", "ordre": 99, "couverture": "", "fr": "Vide", "en": "Empty", "es": "Vacío"}
+	e.ouvrir_sur("vide_essai")
 	await process_frame
 	_verifier(e._message.visible and e._message.text == Langues.t("vide"), "un dossier vide le dit : « %s »" % e._message.text)
 

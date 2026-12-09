@@ -61,7 +61,23 @@ static func dire(noeud: Node, terme: String, categorie: String) -> void:
 			_dire_secours(terme)
 			return
 	_prochain_id += 1
-	DisplayServer.tts_speak(terme, voix, volume() / 2, 1.0, 1.0, _prochain_id)
+	DisplayServer.tts_speak(pour_la_synthese(terme), voix, volume() / 2, 1.0, 1.0, _prochain_id)
+
+
+## Les homographes que la synthèse du système lit mal faute de contexte (Freddy, 09/12 : sur
+## Android, « content » était lu « kont », comme « ils content ») : on lui passe une orthographe
+## qui se prononce sans hésiter. Mot entier, majuscules comprises (le jeu des mots écrit CONTENT).
+## Les enregistrements et la voix Piper reçoivent toujours le vrai mot.
+const PRONONCER := {"content": "contant", "contents": "contants"}
+
+
+static func pour_la_synthese(terme: String) -> String:
+	var r := RegEx.create_from_string("(?i)\\b(" + "|".join(PRONONCER.keys()) + ")\\b")
+	var dit := terme
+	for m in r.search_all(terme):
+		var mot := m.get_string(1)
+		dit = dit.replace(mot, PRONONCER[mot.to_lower()])
+	return dit
 
 
 ## Amorce la résolution de la voix de synthèse (à appeler en _ready).
@@ -108,7 +124,7 @@ static func _poser_callbacks() -> void:
 static func _dire_secours(terme: String) -> void:
 	OS.create_process("spd-say", ["-C"])
 	var pid := OS.create_process("spd-say",
-		["-l", Lang.code(), "-i", str(volume() * 2 - 100), terme])
+		["-l", Lang.code(), "-i", str(volume() * 2 - 100), pour_la_synthese(terme)])
 	if pid < 0:
 		_secours_hs = true
 		_mode_secours = false
