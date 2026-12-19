@@ -5,8 +5,10 @@ Ce qui est rangé dans Odoo se retrouve à l'identique dans l'explorateur de Coc
 dossiers, mêmes parents, même ordre, même couverture, mêmes noms dans les trois langues.
 
 Écrit (dans classeur/bibliotheque/) :
-  arbre.csv               tag ; parent ; ordre ; couverture ; fr ; en ; es ; tag_en ; tag_es
+  arbre.csv               tag ; parent ; ordre ; couverture ; fr ; en ; es ; tag_en ; tag_es ; sections
                           parent vide = un dossier de la racine ; couverture vide = sa première vignette.
+                          sections (DOCS/CDC_sections_pictos.md) : reprises de l'arbre.csv déjà là, telles
+                          quelles (tags séparés par des virgules) — l'export ne les efface pas.
                           Lu par la V2 seule : la V1 garde categories.csv tel qu'il est.
   langues/categories.csv  tag ; fr ; en ; es ; tag_en ; tag_es (les noms, pour LanguesV2)
 
@@ -62,6 +64,15 @@ def ecrire(chemin, entete, lignes):
     chemin.write_text(tampon.getvalue(), encoding="utf-8")
 
 
+def sections_actuelles():
+    """tag → sections, lues dans l'arbre.csv déjà là (elles se règlent à la main, CdC du 19/12/2026)."""
+    chemin = DOSSIER / "arbre.csv"
+    if not chemin.exists():
+        return {}
+    with open(chemin, encoding="utf-8") as f:
+        return {l["tag"]: l.get("sections") or "" for l in csv.DictReader(f, delimiter=";")}
+
+
 def ecarts(dossiers):
     """Les vignettes rangées dans Odoo dont la ligne de vignettes.csv ne porte pas le tag."""
     tags = {}
@@ -92,9 +103,10 @@ def main():
         if d["couverture"] and not (DOSSIER / "images" / (d["couverture"] + ".webp")).exists():
             print("⚠ %s : la couverture « %s » n'a pas d'image dans CoccOs" % (d["tag"], d["couverture"]))
     if not verifier:
-        ecrire(DOSSIER / "arbre.csv", ["tag", "parent", "ordre", "couverture", "fr", "en", "es", "tag_en", "tag_es"],
+        sections = sections_actuelles()
+        ecrire(DOSSIER / "arbre.csv", ["tag", "parent", "ordre", "couverture", "fr", "en", "es", "tag_en", "tag_es", "sections"],
                [[d[k] for k in ("tag", "parent", "ordre", "couverture", "fr", "en", "es", "tag_en", "tag_es")]
-                for d in dossiers])
+                + [sections.get(d["tag"], "")] for d in dossiers])
         ecrire(DOSSIER / "langues" / "categories.csv", ["tag", "fr", "en", "es", "tag_en", "tag_es"],
                [[d[k] for k in ("tag", "fr", "en", "es", "tag_en", "tag_es")] for d in dossiers])
     print("%d dossier(s) sur coccos.org%s" % (len(dossiers), "" if verifier else " — arbre.csv écrit"))

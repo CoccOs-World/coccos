@@ -120,12 +120,24 @@ static func ecrire(catalogue: Dictionary, images: Dictionary, racine := Biblioth
 	_ecrire_csv(racine + "/langues/mots.csv", ["id", "fr", "en", "es"], mots.values())
 	var arbre := []
 	var categories := []
+	var titres := {}  # tag de section → [tag, fr, en, es]
 	for d: Dictionary in catalogue.get("dossiers", []):
+		# (19/12/2026) Les sections du dossier : la liste de tags dans l'arbre, leurs titres à part.
+		# Absentes (un catalogue d'avant), ou abîmées : pas de sections, rien ne casse.
+		var sections := []
+		var recues: Variant = d.get("sections", [])
+		for s: Variant in (recues if recues is Array else []):
+			if s is Dictionary and String(s.get("tag", "")).strip_edges() != "":
+				var t := String(s["tag"]).strip_edges()
+				sections.append(t)
+				if not titres.has(t):
+					titres[t] = [t, String(s.get("fr", "")), String(s.get("en", "")), String(s.get("es", ""))]
 		arbre.append([d["tag"], d.get("parent", ""), str(d.get("ordre", 10)), d.get("couverture", ""),
-			d.get("fr", ""), d.get("en", ""), d.get("es", ""), d.get("tag_en", ""), d.get("tag_es", "")])
+			d.get("fr", ""), d.get("en", ""), d.get("es", ""), d.get("tag_en", ""), d.get("tag_es", ""), ", ".join(PackedStringArray(sections))])
 		categories.append([d["tag"], d.get("fr", ""), d.get("en", ""), d.get("es", ""), d.get("tag_en", ""), d.get("tag_es", "")])
-	_ecrire_csv(racine + "/arbre.csv", ["tag", "parent", "ordre", "couverture", "fr", "en", "es", "tag_en", "tag_es"], arbre)
+	_ecrire_csv(racine + "/arbre.csv", ["tag", "parent", "ordre", "couverture", "fr", "en", "es", "tag_en", "tag_es", "sections"], arbre)
 	_ecrire_csv(racine + "/langues/categories.csv", ["tag", "fr", "en", "es", "tag_en", "tag_es"], categories)
+	_ecrire_csv(racine + "/langues/sections.csv", ["tag", "fr", "en", "es"], titres.values())
 	var motscles := []
 	for m: Dictionary in catalogue.get("motscles", []):
 		motscles.append([m["fr"], m.get("en", ""), m.get("es", "")])

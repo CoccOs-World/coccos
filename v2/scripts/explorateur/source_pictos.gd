@@ -10,6 +10,13 @@
 ## Une fiche est désignée par l'id de sa vignette.
 ## Une fiche est dans un dossier quand elle en porte le tag — c'est la règle de pictOthèque.
 ##
+## (19/12/2026, DOCS/CDC_sections_pictos.md) Les SECTIONS d'un dossier : la colonne `sections` de
+## l'arbre (tags séparés par des virgules, dans l'ordre ; absente ou vide = pas de sections). Une section
+## n'est pas un rangement de plus : ce sont les fiches du dossier qui portent ce tag (repartir()). En vue
+## dossiers, une section se visite comme un sous-dossier VIRTUEL : son tag est « dossier§section »
+## (section_tag) ; existe, nom, parent, chemin, fiches_de et couverture le connaissent, la navigation
+## n'a rien à savoir.
+##
 ## Tri et recherche comparent PAREIL (DesktOop, piège n° 10) : une seule fonction,
 ## LanguesV2.plat (minuscules, sans accents), et le tri naturel (« 2 » avant « 10 »).
 extends RefCounted
@@ -27,6 +34,8 @@ const ORDRE_FIXE := {
 }
 ## Recherche dans tout l'arbre : on plafonne, et on le dit.
 const PLAFOND := 100
+## Entre le dossier et la section, dans le tag d'une section visitée comme un sous-dossier.
+const SEP_SECTION := "§"
 
 var _dossiers := {}   # tag → {tag, parent, ordre, couverture, fr, en, es}
 var _enfants := {}    # tag → [tags des sous-dossiers]
@@ -46,6 +55,8 @@ func _init(chemin := ARBRE) -> void:
 
 
 func existe(tag: String) -> bool:
+	if est_section(tag):
+		return sections_de(dossier_de_section(tag)).has(tag.get_slice(SEP_SECTION, 1))
 	return tag == RACINE or _dossiers.has(tag)
 
 
@@ -53,6 +64,8 @@ func existe(tag: String) -> bool:
 func nom(tag: String) -> String:
 	if tag == RACINE:
 		return Langues.t("pictos")
+	if est_section(tag):
+		return titre_section(tag.get_slice(SEP_SECTION, 1))
 	var d: Dictionary = _dossiers.get(tag, {})
 	var traduit: String = d.get(Langues.langue, "")
 	return traduit if traduit != "" else String(d.get("fr", tag))
@@ -62,6 +75,8 @@ func nom(tag: String) -> String:
 func parent(tag: String) -> String:
 	if tag == RACINE:
 		return RACINE
+	if est_section(tag):
+		return dossier_de_section(tag)
 	var p: String = _dossiers.get(tag, {}).get("parent", "")
 	return p if _dossiers.has(p) else RACINE
 
@@ -94,6 +109,11 @@ func dossiers_de(tag: String) -> Array:
 ## Les fiches d'un dossier : celles qui en portent le tag. À la racine : celles qui ne sont
 ## rangées dans aucun dossier (rien ne se perd faute d'être rangé — comme pictOthèque).
 func fiches_de(tag: String) -> Array:
+	if est_section(tag):
+		for s: Dictionary in repartir(dossier_de_section(tag))["sections"]:
+			if s["tag"] == tag.get_slice(SEP_SECTION, 1):
+				return s["fiches"]
+		return []
 	var ids := []
 	for v in Bibliotheque.vignettes():
 		var tags: Array = v["tags"]
@@ -126,6 +146,9 @@ func trier_fiches(ids: Array, tag := "") -> Array:
 func couverture(tag: String) -> String:
 	if tag == RACINE:
 		return ""
+	if est_section(tag):  # la première fiche de la section, dans l'ordre où elle s'affiche
+		var fiches := fiches_de(tag)
+		return fiches[0] if not fiches.is_empty() else ""
 	var choisie: String = _dossiers.get(tag, {}).get("couverture", "")
 	if choisie != "" and not Bibliotheque.vignette(choisie).is_empty():
 		return choisie
@@ -173,6 +196,9 @@ func filtrer(tag: String, texte: String) -> Dictionary:
 ## « plafond » vrai quand on a coupé.
 func chercher_partout(tag: String, texte: String) -> Dictionary:
 	var q := Langues.plat(texte)
+	if est_section(tag):  # une section n'a pas de sous-dossiers : on cherche dans ses fiches
+		var dans := fiches_de(tag).filter(func(id: String) -> bool: return _fiche_repond(id, q))
+		return {"dossiers": [], "fiches": dans.slice(0, PLAFOND), "plafond": dans.size() > PLAFOND}
 	var sous_arbre := _sous_arbre(tag)
 	var dossiers := sous_arbre.filter(func(d: String) -> bool: return d != tag and _dossier_repond(d, q))
 	var debut := []
@@ -193,6 +219,78 @@ func chercher_partout(tag: String, texte: String) -> Dictionary:
 			vues[id] = true
 	var fiches := trier_fiches(debut) + trier_fiches(dedans)
 	return {"dossiers": dossiers, "fiches": fiches.slice(0, PLAFOND), "plafond": fiches.size() > PLAFOND}
+
+
+# --- Les sections (DOCS/CDC_sections_pictos.md) ---------------------------------------------
+
+## La liste ordonnée des tags de section d'un dossier (règle 1) ; [] pour un dossier sans sections.
+## Un seul niveau (règle 7) : une section n'en a pas.
+func sections_de(tag: String) -> Array:
+	if tag == RACINE or est_section(tag):
+		return []
+	var liste := []
+	for morceau in String(_dossiers.get(tag, {}).get("sections", "")).split(","):
+		var t := morceau.strip_edges()
+		if t != "" and t != tag and not liste.has(t):
+			liste.append(t)
+	return liste
+
+
+## Le contenu d'un dossier réparti en sections (règles 2 à 5) :
+##   {"sans": [ids sans section, en premier], "sections": [{tag, titre, fiches}]}
+## Une fiche du dossier va dans la PREMIÈRE section dont elle porte le tag (catégorie ou mot-clé) ;
+## une section vide n'est pas rendue. Dossier sans sections : tout est dans « sans ».
+func repartir(tag: String) -> Dictionary:
+	var fiches := fiches_de(tag)
+	var liste := sections_de(tag)
+	if liste.is_empty():
+		return {"sans": fiches, "sections": []}
+	var par_section := {}
+	for s in liste:
+		par_section[s] = []
+	var sans := []
+	for id in fiches:
+		var tags: Array = Bibliotheque.vignette(id).get("tags", [])
+		var rangee := false
+		for s in liste:
+			if tags.has(s):
+				par_section[s].append(id)
+				rangee = true
+				break
+		if not rangee:
+			sans.append(id)
+	var sections := []
+	for s in liste:
+		if not par_section[s].is_empty():
+			sections.append({"tag": s, "titre": titre_section(s), "fiches": par_section[s]})
+	return {"sans": sans, "sections": sections}
+
+
+## Vrai quand le dossier a au moins une section non vide (le bouton de bascule ne sert qu'alors).
+func a_des_sections(tag: String) -> bool:
+	return not repartir(tag)["sections"].is_empty()
+
+
+## Le titre d'une section dans la langue affichée (règle 6) : le nom de la catégorie si le tag en est
+## une (« Les habits »), sinon le mot-clé traduit, première lettre en capitale (« Ustensiles »).
+func titre_section(section: String) -> String:
+	if _dossiers.has(section):
+		return nom(section)
+	return Langues.titre_section(section)
+
+
+## Le tag d'une section visitée comme un sous-dossier : « repas§fruits ».
+static func section_tag(dossier: String, section: String) -> String:
+	return dossier + SEP_SECTION + section
+
+
+static func est_section(tag: String) -> bool:
+	return tag.contains(SEP_SECTION)
+
+
+## Le dossier d'une section (« repas » pour « repas§fruits ») ; un dossier se rend lui-même.
+static func dossier_de_section(tag: String) -> String:
+	return tag.get_slice(SEP_SECTION, 0)
 
 
 ## Le tri naturel, sans majuscules ni accents.

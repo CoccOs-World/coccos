@@ -6,6 +6,8 @@
 ##   res://classeur/bibliotheque/langues/mots.csv        id ; fr ; en ; es
 ##   res://classeur/bibliotheque/langues/categories.csv  tag ; fr ; en ; es ; tag_en ; tag_es
 ##   res://classeur/bibliotheque/langues/motscles.csv    fr ; en ; es
+##   user://pictotheque/langues/sections.csv            tag ; fr ; en ; es  (titres de section venus du
+##                                                      catalogue ; en local, ce sont les mots-clés)
 ## Un mot sans traduction s'écrit en français : rien ne disparaît.
 extends RefCounted
 
@@ -183,12 +185,16 @@ const TEXTES := {
 	"parent_reinit_confirmer": {"fr": "Sûr ? Appuyer encore", "en": "Sure? Press again", "es": "¿Seguro? Pulse otra vez"},
 	"parent_verrouiller": {"fr": "Verrouiller les icônes", "en": "Lock the icons", "es": "Bloquear los iconos"},
 	"parent_deverrouiller": {"fr": "Déverrouiller les icônes", "en": "Unlock the icons", "es": "Desbloquear los iconos"},
+	# Les sections d'un dossier (19/12/2026, DOCS/CDC_sections_pictos.md) : le bouton de bascule.
+	"vue_en_dossiers": {"fr": "Ranger en dossiers", "en": "Show as folders", "es": "Ver en carpetas"},
+	"vue_en_sections": {"fr": "Tout sur une page", "en": "All on one page", "es": "Todo en una página"},
 }
 
 static var langue := "fr"
 static var _mots := {}        # id → {fr, en, es}
 static var _categories := {}  # tag → {fr, en, es, tag_en, tag_es}
 static var _motscles := {}    # mot fr → {fr, en, es}
+static var _sections := {}    # tag → {fr, en, es} (titres de section du catalogue)
 static var _charge := false
 
 
@@ -235,6 +241,16 @@ static func motcle(tag_fr: String) -> String:
 	_charger()
 	var traduit: String = _motscles.get(tag_fr, {}).get(langue, "")
 	return traduit if traduit != "" else tag_fr
+
+
+## (19/12/2026) Le titre d'une section qui n'est pas une catégorie : celui que le catalogue a donné, sinon
+## le mot-clé traduit ; toujours avec la première lettre en capitale (« Ustensiles », « Utensils »).
+static func titre_section(tag: String) -> String:
+	_charger()
+	var titre: String = _sections.get(tag, {}).get(langue, "")
+	if titre == "":
+		titre = motcle(tag)
+	return titre.substr(0, 1).to_upper() + titre.substr(1)
 
 
 ## Les vignettes qui répondent à ce début de mot, dans la langue affichée ET en
@@ -322,6 +338,10 @@ static func _charger() -> void:
 		for ligne in _lire(dossier + "/motscles.csv"):
 			if not _motscles.has(ligne.get("fr", "")):
 				_motscles[ligne.get("fr", "")] = ligne
+		if racine != Bibliotheque.RACINE:  # le paquet de départ n'en a pas : ses titres sont ses mots-clés
+			for ligne in _lire(dossier + "/sections.csv"):
+				if not _sections.has(ligne.get("tag", "")):
+					_sections[ligne.get("tag", "")] = ligne
 
 
 ## Relit les mots au prochain appel (après un téléchargement ou une fiche créée).
@@ -330,6 +350,7 @@ static func oublier() -> void:
 	_mots = {}
 	_categories = {}
 	_motscles = {}
+	_sections = {}
 
 
 static func _lire(chemin: String) -> Array:

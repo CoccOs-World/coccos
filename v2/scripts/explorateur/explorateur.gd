@@ -16,6 +16,14 @@
 ## revenir après un jeu ou un redémarrage (dossier, historique, fiche ouverte et recherche en cours).
 ## La langue : suivre_langue() redessine tout dans Langues.langue ; choisir_langue(code) la change
 ## d'ici (preuves, autres apps) et le dit au bureau (langue_changee), qui l'enregistre.
+##
+## (19/12/2026, DOCS/CDC_sections_pictos.md) Un dossier qui a des sections (Le repas : Fruits, Plats…)
+## se montre de deux façons, au choix de l'enfant (le bouton de bascule de la barre, à côté de la
+## recherche ; il n'est là que dans un dossier qui a des sections non vides) :
+##   vue sections (par défaut)  tout sur une page : les fiches sans section, puis un sous-titre par section ;
+##   vue dossiers               chaque section est un sous-dossier (source : « repas§fruits »), puis les
+##                              fiches sans section ; on y entre et on en revient par ← ↑ et le chemin.
+## Le choix est retenu sur le poste : option v2/vue_sections.
 extends VBoxContainer
 
 const Style := preload("res://v2/scripts/style_v2.gd")
@@ -52,6 +60,8 @@ var dossiers_montres: Array = []
 var fiche: Control = null
 ## Réglage adulte : la voix dit le mot quand on ouvre une fiche (et le nom d'un dossier).
 var dire_en_ouvrant: bool = PinConfig.lire_option("v2", "dire_en_ouvrant", true)
+## Vrai : un dossier à sections se montre sur une page, avec ses sous-titres ; faux : en sous-dossiers.
+var vue_sections: bool = PinConfig.lire_option("v2", "vue_sections", true)
 
 var _retour: Button
 var _suivant: Button
@@ -62,6 +72,11 @@ var _champ: LineEdit
 var _effacer: Button
 var _message: Label
 var _grille: GridContainer
+## La page défilante : la grille (dossiers et fiches sans section), puis en vue sections, pour chaque
+## section non vide, son sous-titre et sa grille.
+var _contenu: VBoxContainer
+var _grilles: Array = []
+var _bascule: Button
 var _defilement: ScrollContainer
 var _zone: Control
 ## Mode parent (DOCS/CDC_mode_parent_pictos.md) : la rangée de l'adulte, le choix de fiches, la vue
@@ -104,12 +119,12 @@ func _ready() -> void:
 	marge.add_theme_constant_override("margin_left", 4)
 	marge.add_theme_constant_override("margin_right", 4)
 	_defilement.add_child(marge)
-	_grille = GridContainer.new()
-	_grille.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grille.add_theme_constant_override("h_separation", 14)
-	_grille.add_theme_constant_override("v_separation", 24)
-	_grille.columns = 6
-	marge.add_child(_grille)
+	_contenu = VBoxContainer.new()
+	_contenu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_contenu.add_theme_constant_override("separation", 14)
+	marge.add_child(_contenu)
+	_grille = _nouvelle_grille()
+	_contenu.add_child(_grille)
 	_defilement.resized.connect(_ajuster_colonnes)
 	navigation.lieu_change.connect(_sur_lieu)
 	# Une fenêtre neuve (rouverte après la croix) part toujours de l'accueil (Freddy, 07/12) ;
@@ -144,6 +159,18 @@ func _creer_barre() -> Control:
 	_chemin.add_theme_constant_override("separation", 2)
 	_chemin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	defile.add_child(_chemin)
+	# (19/12/2026) La bascule sections / dossiers : à l'enfant aussi, au doigt, à côté de la recherche.
+	_bascule = Style.bouton("", 22)
+	_bascule.name = "bascule_vue"
+	_bascule.custom_minimum_size = Vector2(COTE_FLECHE + 16, COTE_FLECHE)
+	_bascule.add_to_group(&"au_doigt")
+	_bascule.pressed.connect(basculer_vue)
+	_bascule.visible = false
+	var dessin := _IconeVue.new()
+	dessin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dessin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bascule.add_child(dessin)
+	barre.add_child(_bascule)
 	# La recherche.
 	var boite := HBoxContainer.new()
 	boite.add_theme_constant_override("separation", 0)
@@ -362,7 +389,7 @@ func suivre_langue() -> void:
 	_effacer.tooltip_text = Langues.t("effacer")
 	for b in [_retour, _suivant, _monter, _accueil]:
 		b.tooltip_text = Langues.t(b.get_meta("cle"))
-	_rafraichir()
+	_rafraichir()  # la bascule (bulle et sous-titres) se redessine avec le reste
 	if fiche:
 		ouvrir_fiche(fiche.id, fiche.get("_liste"))
 
@@ -379,9 +406,28 @@ func _rafraichir() -> void:
 	_poser_chemin()
 	_poser_barre_parent()
 	_vider(_grille)
+	_grilles.clear()  # les sous-titres et grilles des sections d'avant
+	for enfant in _contenu.get_children():
+		if enfant != _grille:
+			_contenu.remove_child(enfant)
+			enfant.queue_free()
 	var texte := _champ.text
 	var resultat: Dictionary
-	if vue_retirees:
+	var sections: Array = []  # vue sections : [{tag, titre, fiches}] posées sous la grille
+	var a_plat := not vue_retirees and mode == "dossier" and Langues.plat(texte) == ""
+	var avec_sections := a_plat and not Source.est_section(navigation.ici) and source.a_des_sections(navigation.ici)
+	_poser_bascule()
+	if avec_sections:
+		var r: Dictionary = source.repartir(navigation.ici)
+		if vue_sections:
+			sections = r["sections"]
+			resultat = {"dossiers": source.dossiers_de(navigation.ici), "fiches": r["sans"]}
+		else:
+			var dossiers: Array = source.dossiers_de(navigation.ici)
+			for s: Dictionary in r["sections"]:
+				dossiers.append(Source.section_tag(navigation.ici, s["tag"]))
+			resultat = {"dossiers": dossiers, "fiches": r["sans"]}
+	elif vue_retirees:
 		resultat = {"dossiers": [], "fiches": Bibliotheque.masquees().filter(func(id: String) -> bool:
 			return not Bibliotheque.vignette(id).is_empty())}
 	elif mode == "partout":
@@ -391,11 +437,26 @@ func _rafraichir() -> void:
 	else:
 		resultat = {"dossiers": source.dossiers_de(navigation.ici), "fiches": source.fiches_de(navigation.ici)}
 	dossiers_montres = resultat["dossiers"]
-	fiches_montrees = resultat["fiches"]
+	fiches_montrees = resultat["fiches"].duplicate()
+	for s: Dictionary in sections:  # on feuillette la page entière, dans l'ordre où elle se lit
+		fiches_montrees.append_array(s["fiches"])
 	for tag in dossiers_montres:
 		_grille.add_child(_carte_dossier(tag))
-	for id in fiches_montrees:
+	for id in resultat["fiches"]:
 		_grille.add_child(_carte_fiche(id))
+	_grille.visible = _grille.get_child_count() > 0
+	for s: Dictionary in sections:
+		var titre := Style.libelle(s["titre"], 26, Style.ENCRE)
+		titre.name = "section_" + String(s["tag"])
+		titre.set_meta("section", s["tag"])
+		titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_contenu.add_child(titre)
+		var g := _nouvelle_grille()
+		g.set_meta("section", s["tag"])
+		for id in s["fiches"]:
+			g.add_child(_carte_fiche(id))
+		_contenu.add_child(g)
+		_grilles.append(g)
 	_ajuster_colonnes()
 	_defilement.scroll_vertical = 0
 	# Les messages : un écran vide n'est jamais muet.
@@ -512,7 +573,7 @@ func basculer_choix(id: String) -> void:
 		choisies.erase(id)
 	else:
 		choisies.append(id)
-	for c in _grille.get_children():
+	for c in cartes():
 		if c.get_meta("fiche", "") == id:
 			_marquer(c, choisies.has(id))
 	_poser_barre_parent()
@@ -579,7 +640,7 @@ func ouvrir_creation() -> void:
 	fermer_calque()
 	fermer_fiche()
 	var f: Control = CreerFiche.new()
-	f.dossier = navigation.ici
+	f.dossier = Source.dossier_de_section(navigation.ici)  # dans une section : son dossier
 	f.source = source
 	f.creee.connect(func(id: String) -> void:
 		fermer_calque()
@@ -610,13 +671,88 @@ func fermer_calque() -> void:
 func _ajuster_colonnes() -> void:
 	var largeur := _defilement.size.x - 8
 	if largeur > 0:
-		_grille.columns = maxi(1, int((largeur + 14) / (CARTE + 14 + 6)))
+		for g in [_grille] + _grilles:
+			g.columns = maxi(1, int((largeur + 14) / (CARTE + 14 + 6)))
+
+
+func _nouvelle_grille() -> GridContainer:
+	var g := GridContainer.new()
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 24)
+	g.columns = 6
+	return g
+
+
+## Toutes les cartes affichées, grille du haut puis grilles des sections.
+func cartes() -> Array:
+	var liste := []
+	for g in [_grille] + _grilles:
+		if is_instance_valid(g):
+			liste.append_array(g.get_children())
+	return liste
+
+
+# --- Les sections : la bascule (DOCS/CDC_sections_pictos.md) ----------------------------------
+
+## Le bouton n'est là que dans un dossier qui a des sections non vides (ou dans l'une de ses sections,
+## en vue dossiers) ; son dessin montre la vue où il mène, sa bulle le dit dans la langue affichée.
+func _poser_bascule() -> void:
+	var dossier := Source.dossier_de_section(navigation.ici)
+	_bascule.visible = not vue_retirees and mode == "dossier" and dossier != "" and source.a_des_sections(dossier)
+	var cle := "vue_en_dossiers" if vue_sections else "vue_en_sections"
+	_bascule.tooltip_text = Langues.t(cle)
+	_bascule.set_meta("cle", cle)
+	var dessin := _bascule.get_child(0) as _IconeVue
+	dessin.en_dossiers = vue_sections
+	dessin.queue_redraw()
+
+
+## Passe d'une vue à l'autre, le retient sur le poste et dit la nouvelle vue. Dans une section (vue
+## dossiers), revenir à la vue sections ramène à son dossier : la section y est un sous-titre.
+func basculer_vue() -> void:
+	var cle := String(_bascule.get_meta("cle", "vue_en_dossiers"))
+	vue_sections = not vue_sections
+	PinConfig.ecrire_option("v2", "vue_sections", vue_sections)
+	if vue_sections and Source.est_section(navigation.ici):
+		var parler := dire_en_ouvrant
+		dire_en_ouvrant = false
+		ouvrir_sur(Source.dossier_de_section(navigation.ici))
+		dire_en_ouvrant = parler
+	else:
+		_rafraichir()
+	if dire_en_ouvrant:
+		Langues.dire(self, Langues.t(cle))
 
 
 func _vider(noeud: Node) -> void:
 	for enfant in noeud.get_children():
 		noeud.remove_child(enfant)
 		enfant.queue_free()
+
+
+## L'icône de la bascule, dessinée : la vue où mène le bouton.
+##   en_dossiers  quatre petits dossiers à onglet, deux par deux ;
+##   sinon        une page : deux sous-titres (un trait épais), chacun suivi d'une rangée de carrés.
+class _IconeVue extends Control:
+	var en_dossiers := true
+
+	func _draw() -> void:
+		var couleur := Style.ENCRE
+		var c := size / 2.0
+		var u := minf(size.x, size.y) * 0.16
+		if en_dossiers:
+			for i in 4:
+				var coin := c + Vector2((i % 2) * u * 1.5 - u * 1.45, (1 if i >= 2 else 0) * u * 1.4 - u * 1.25)
+				var corps := Rect2(coin + Vector2(0, u * 0.25), Vector2(u * 1.3, u * 0.95))
+				draw_rect(Rect2(coin, Vector2(u * 0.6, u * 0.3)), couleur, true)  # l'onglet
+				draw_rect(corps, couleur, true)
+			return
+		for ligne in 2:
+			var y := c.y - u * 1.45 + ligne * u * 1.55
+			draw_line(Vector2(c.x - u * 1.5, y), Vector2(c.x + u * 0.4, y), couleur, 4.0, true)
+			for k in 3:
+				draw_rect(Rect2(Vector2(c.x - u * 1.5 + k * u * 1.05, y + u * 0.35), Vector2(u * 0.8, u * 0.8)), couleur, true)
 
 
 ## Les trois flèches, dessinées (pas de glyphe qui manquerait à la police).
