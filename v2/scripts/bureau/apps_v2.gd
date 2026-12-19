@@ -9,6 +9,8 @@
 ## Le registre de la V1 est LU, jamais modifié ; le rangement de l'enfant (un jeu glissé dans un dossier)
 ## passe par son API (Registre.ranger), comme sur le bureau V1 : c'est la même préférence.
 ## Le classeur V1 n'apparaît pas : Pictos le remplace sur ce bureau.
+## (19/12/2026) Les jeux installés en paquets (logitheque_paquets.gd) sont greffés au registre : ils
+## arrivent ici comme les autres ; leur tuile est un PNG du poste (user://jeux/<id>/icone.png).
 extends RefCounted
 
 const Registre := preload("res://scripts/registre_jeux.gd")
@@ -60,7 +62,7 @@ static func reglages_sur_bureau() -> bool:
 ## Tout ce qui se lance (pour le lanceur) : Pictos, chaque jeu actif, rangé ou non, et les Réglages.
 static func lancables() -> Array:
 	var liste := [PICTOS.duplicate()]
-	for a in Registre.APPLIS:
+	for a in Registre.applis():
 		if REMPLACES.has(a["id"]) or not Registre.existe_ici(a) or not Registre.est_active(a["id"]):
 			continue
 		liste.append(_jeu(a))
@@ -94,7 +96,7 @@ static func _jeu(a: Dictionary) -> Dictionary:
 	var picto: String = a.get("picto", a["id"])
 	var famille: String = FAMILLE_DE.get(a["id"], a["categorie"] if a["categorie"] != "" else "autres")
 	return {"id": a["id"], "genre": "jeu", "nom_cle": a["nom_cle"], "couleur": a["couleur"],
-		"icone": "res://assets/icones/%s.png" % picto, "picto": picto, "scene": a["scene"],
+		"icone": a.get("icone", "res://assets/icones/%s.png" % picto), "picto": picto, "scene": a["scene"],
 		"categorie": Registre.categorie_de(a), "famille": famille, "onglet": AVEC_ONGLET.has(a["id"])}
 
 
@@ -102,3 +104,24 @@ static func _dossier(cat: Dictionary) -> Dictionary:
 	return {"id": "dossier_" + cat["id"], "genre": "dossier", "categorie": cat["id"], "nom_cle": cat["nom_cle"],
 		"couleur": cat["couleur"], "icone": "res://assets/icones/dossiers/%s.png" % cat["id"],
 		"taille": Vector2(760, 460), "famille": cat["id"]}
+
+
+## L'image d'une tuile : une ressource du projet (res://), ou un PNG du poste (user://, la tuile d'un
+## jeu en paquet), lu une fois puis gardé. null si elle manque.
+static var _images_poste := {}
+
+
+static func texture(chemin: String) -> Texture2D:
+	if chemin == "":
+		return null
+	if not chemin.begins_with("user://"):
+		return load(chemin) if ResourceLoader.exists(chemin) else null
+	if not _images_poste.has(chemin):
+		var image := Image.load_from_file(chemin) if FileAccess.file_exists(chemin) else null
+		_images_poste[chemin] = ImageTexture.create_from_image(image) if image != null and not image.is_empty() else null
+	return _images_poste[chemin]
+
+
+## Oublie les images du poste (un jeu mis à jour ou désinstallé).
+static func oublier_images() -> void:
+	_images_poste.clear()

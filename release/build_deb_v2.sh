@@ -10,6 +10,9 @@
 #    - le lanceur ouvre le bureau V2 (--scene res://v2/scenes/bureau_v2.tscn) ;
 #    - pas de source APT (pas de mises à jour automatiques pour un essai, et
 #      /etc/apt/sources.list.d/coccos.list appartient déjà au paquet coccos).
+#  (19/12/2026) Les jeux « en paquet » (jeux_integres/<id>/paquet.json, le puzzle)
+#  ne voyagent plus dans l'installeur : l'adulte les installe depuis la logithèque
+#  (DOCS/CDC_logitheque_paquets.md).
 #  Les réglages (user://) sont partagés avec la V1 : même nom de projet.
 #
 #  Usage :  COCCOS_GODOT=/chemin/Godot_v4.7.2-stable_linux.x86_64 bash release/build_deb_v2.sh
@@ -47,6 +50,12 @@ cp "$GODOT" "$OPT/godot"; chmod 755 "$OPT/godot"
 # 2) Source : ce qui est enregistré dans git, sans l'outillage de build
 git -C "$PROJET_SRC" archive HEAD | tar -x -C "$OPT/projet"
 rm -rf "$OPT/projet/android" "$OPT/projet/release"
+# Les jeux en paquet (une fiche paquet.json) restent hors de l'installeur : la logithèque les apporte
+for fiche in "$OPT"/projet/jeux_integres/*/paquet.json; do
+  [ -f "$fiche" ] || continue
+  echo "  (jeu en paquet, hors installeur : $(basename "$(dirname "$fiche")"))"
+  rm -rf "$(dirname "$fiche")"
+done
 # La voix Piper (GDExtension) n'est pas dans git : on prend celle du poste si elle existe
 cp "$PROJET_SRC"/bin/*.so "$OPT/projet/bin/" 2>/dev/null || echo "  (pas de bibliothèque Piper : voix du système)"
 

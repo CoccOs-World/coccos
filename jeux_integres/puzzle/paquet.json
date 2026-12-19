@@ -1,0 +1,15 @@
+{
+	"id": "puzzle",
+	"version": "1.0.0",
+	"nom": {"fr": "Le jeu du puzzle", "en": "Puzzle game", "es": "El puzle"},
+	"description": {
+		"fr": "Reconstituer l'image, pièce après pièce (conçu par Fabrice)",
+		"en": "Put the picture back together, piece by piece (designed by Fabrice)",
+		"es": "Reconstruir la imagen, pieza a pieza (diseñado por Fabrice)"
+	},
+	"categorie": "souris",
+	"etiquettes": ["souris", "logique", "images"],
+	"couleur": "#d12121",
+	"scene": "res://jeux_integres/puzzle/scenes/accueil.tscn",
+	"icone_source": "assets/icones/puzzle.png"
+}

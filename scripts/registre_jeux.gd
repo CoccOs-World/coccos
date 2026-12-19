@@ -5,8 +5,10 @@
 ## logithèque (Réglages) — ouverture progressive du bureau à l'enfant.
 ##
 ## Activation : user://config.cfg, section [logitheque], clé = id (défaut vrai).
-## Phase C à venir : manifestes par dossier pour les mini-jeux .pck externes —
-## ce registre central restera la source des applications intégrées.
+## (19/12/2026, phase C, DOCS/CDC_logitheque_paquets.md) Les jeux en paquets (.pck) : le bureau V2
+## les GREFFE ici au démarrage (greffer) ; une entrée dont la scène n'existe pas (ni en source, ni
+## par paquet) n'apparaît pas. Ce registre central reste la source des applications intégrées ; la
+## V1 ne greffe jamais rien, et dans ce dépôt toutes ses scènes existent : elle ne change pas.
 ##
 ## "etiquettes" RANGENT l'application (dossiers, logithèque, mots de la barre du
 ## bureau) ; "competences" disent ce qu'elle FAIT GRANDIR chez l'enfant — les
@@ -63,6 +65,40 @@ const APPLIS := [
 ]
 
 
+## (19/12/2026) Les jeux installés en paquets, greffés par le bureau V2 (v2/scripts/logitheque_paquets.gd),
+## et ceux désinstallés pendant la session : un .pck ne se décharge pas, le jeu quitte seulement le
+## registre jusqu'au prochain démarrage.
+static var _greffes: Array = []
+static var _retires := {}
+
+
+## Les applications présentes : celles du manifeste et les greffées, sauf celles dont la scène
+## n'existe pas (un jeu en paquet pas installé) et celles retirées pendant la session. Pour un même id,
+## l'entrée du manifeste prime (le puzzle garde la sienne, le paquet n'apporte que ses fichiers).
+static func applis() -> Array:
+	var liste := []
+	var vus := {}
+	for a: Dictionary in APPLIS + _greffes:
+		if vus.has(a["id"]) or _retires.has(a["id"]):
+			continue
+		vus[a["id"]] = true
+		if ResourceLoader.exists(a["scene"]):
+			liste.append(a)
+	return liste
+
+
+## Greffe un jeu en paquet (ou le remplace : mise à jour) ; il revient s'il avait été retiré.
+static func greffer(entree: Dictionary) -> void:
+	_greffes = _greffes.filter(func(a: Dictionary) -> bool: return a["id"] != entree["id"])
+	_greffes.append(entree)
+	_retires.erase(entree["id"])
+
+
+## Retire un jeu jusqu'au prochain démarrage (il vient d'être désinstallé).
+static func retirer(id: String) -> void:
+	_retires[id] = true
+
+
 ## L'application est-elle activée par l'adulte ? (activée par défaut)
 static func est_active(id: String) -> bool:
 	return bool(PinConfig.lire_option("logitheque", id, true))
@@ -99,13 +135,13 @@ static func ranger(id: String, categorie: String) -> void:
 
 ## Les applications à icône directe sur le bureau (actives, de cette plateforme).
 static func actives_directes() -> Array:
-	return APPLIS.filter(func(appli: Dictionary) -> bool:
+	return applis().filter(func(appli: Dictionary) -> bool:
 		return categorie_de(appli) == "" and existe_ici(appli) and est_active(appli["id"]))
 
 
 ## Les jeux actifs d'une catégorie (le contenu de sa fenêtre).
 static func jeux_de(categorie: String) -> Array:
-	return APPLIS.filter(func(appli: Dictionary) -> bool:
+	return applis().filter(func(appli: Dictionary) -> bool:
 		return categorie_de(appli) == categorie and existe_ici(appli) and est_active(appli["id"]))
 
 
@@ -118,7 +154,7 @@ static func reinitialiser_rangement() -> void:
 ## (09/12/2026, mode parent) Remet UN dossier comme au départ : ses jeux d'origine y reviennent,
 ## ceux que l'enfant y avait glissés retournent à leur place d'origine. Les autres dossiers ne bougent pas.
 static func reinitialiser_dossier(categorie: String) -> void:
-	for appli in APPLIS:
+	for appli in APPLIS + _greffes:
 		if appli["categorie"] == categorie or categorie_de(appli) == categorie:
 			PinConfig.effacer_option("bureau_rangement", appli["id"])
 
@@ -138,7 +174,7 @@ static func verrouiller(endroit: String, oui: bool) -> void:
 
 ## Un jeu actif appartient-il à ce dossier par DÉFAUT (manifeste) ?
 static func a_jeux_par_defaut(categorie: String) -> bool:
-	return APPLIS.any(func(appli: Dictionary) -> bool:
+	return applis().any(func(appli: Dictionary) -> bool:
 		return appli["categorie"] == categorie and existe_ici(appli) and est_active(appli["id"]))
 
 
@@ -155,9 +191,9 @@ static func categories_visibles() -> Array:
 	return liste
 
 
-## L'application portant cet id (vide si inconnue).
+## L'application portant cet id (vide si inconnue, ou absente : scène introuvable, jeu retiré).
 static func appli(id: String) -> Dictionary:
-	for entree in APPLIS:
+	for entree in applis():
 		if entree["id"] == id:
 			return entree
 	return {}

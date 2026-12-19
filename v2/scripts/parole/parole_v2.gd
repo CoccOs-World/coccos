@@ -21,6 +21,7 @@ const Langues := preload("res://v2/scripts/langues_v2.gd")
 const Carte := preload("res://v2/scripts/carte_v2.gd")
 const Bibliotheque := preload("res://scripts/commun/bibliotheque.gd")
 const Registre := preload("res://scripts/registre_jeux.gd")
+const Apps := preload("res://v2/scripts/bureau/apps_v2.gd")
 const Lang := preload("res://scripts/lang.gd")
 const Voix := preload("res://scripts/voix.gd")
 const Videotheque := preload("res://scripts/tele/videotheque.gd")
@@ -338,7 +339,7 @@ func _remplir_recherche(texte: String) -> void:
 
 func _remplir_jeux() -> void:
 	var grille := _grille(170)
-	for appli in Registre.APPLIS:
+	for appli in Registre.applis():
 		var id: String = appli["id"]
 		if not Registre.est_active(id) or not Registre.existe_ici(appli):
 			continue
@@ -622,8 +623,8 @@ func _poser_fil(maillons: Array) -> void:
 
 func _icone(appli: Dictionary) -> Texture2D:
 	var nom: String = appli.get("picto", appli["id"])
-	var chemin := "res://assets/icones/%s.png" % nom
-	return load(chemin) if ResourceLoader.exists(chemin) else null
+	# Un jeu en paquet porte sa tuile (user://jeux/<id>/icone.png) ; les autres, celle du projet.
+	return Apps.texture(appli.get("icone", "res://assets/icones/%s.png" % nom))
 
 
 func _est_categorie(tag: String) -> bool:

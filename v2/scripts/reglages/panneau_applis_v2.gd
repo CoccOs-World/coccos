@@ -6,6 +6,8 @@
 ## « Détails » ouvre sa fiche : le même oui / non (ou l'installation d'une externe), l'icône sur
 ## l'appareil, ses étiquettes (celles d'origine restent, l'adulte ajoute et retire les siennes).
 ## En bas : remettre le rangement par défaut (confirmé dans la fenêtre).
+## (19/12/2026) En mode parent, en haut : « Obtenir des jeux » (obtenir_jeux_v2.gd), les jeux en paquets
+## de la logithèque de coccos.org (DOCS/CDC_logitheque_paquets.md). Hors mode parent : rien de plus.
 ##
 ## Mêmes clés que la V1 (rien n'est réécrit ailleurs) :
 ##   [logitheque] <id>             jeux CoccOs actifs (Registre.est_active / activer)
@@ -23,6 +25,9 @@ const Android := preload("res://scripts/android.gd")
 const Raccourcis := preload("res://scripts/raccourcis.gd")
 const Pictogramme := preload("res://scripts/pictogramme.gd")
 const Apps := preload("res://v2/scripts/bureau/apps_v2.gd")
+const ModeParent := preload("res://v2/scripts/mode_parent.gd")
+const Paquets := preload("res://v2/scripts/logitheque_paquets.gd")
+const ObtenirJeux := preload("res://v2/scripts/reglages/obtenir_jeux_v2.gd")
 
 const COULEUR_TELEPHONE := Color(0.35, 0.45, 0.60)  # donnée : la plaque d'une appli du téléphone (celle de la V1)
 
@@ -80,6 +85,13 @@ const TEXTES := {
 		"es": "El niño puede arrastrar un juego a una carpeta o sacarlo. Esto devuelve cada juego a su sitio original."},
 	"rangement_remettre": {"fr": "Remettre le rangement par défaut", "en": "Restore the default layout",
 		"es": "Restablecer el orden por defecto"},
+	"obtenir_jeux": {"fr": "Obtenir des jeux", "en": "Get games", "es": "Obtener juegos"},
+	"obtenir_jeux_aide": {"fr": "Installer d'autres jeux depuis la logithèque de coccos.org, ou retirer ceux installés.",
+		"en": "Install more games from the coccos.org library, or remove installed ones.",
+		"es": "Instalar más juegos desde la logiteca de coccos.org, o quitar los instalados."},
+	"obtenir_jeux_voir": {"fr": "Voir les jeux de la logithèque", "en": "See the library's games", "es": "Ver los juegos de la logiteca"},
+	"obtenir_jeux_souci": {"fr": "Un jeu installé n'a pas pu s'ouvrir : voyez la logithèque.",
+		"en": "An installed game could not open: see the library.", "es": "Un juego instalado no pudo abrirse: vea la logiteca."},
 	"confirmer": {"fr": "Confirmer", "en": "Confirm", "es": "Confirmar"},
 	"annuler": {"fr": "Annuler", "en": "Cancel", "es": "Cancelar"},
 	"rangement_fait": {"fr": "Rangement par défaut remis.", "en": "Default layout restored.",
@@ -115,6 +127,7 @@ var _recherche := ""
 var _etiquette := ""     # étiquette filtrante ("" = toutes)
 var _defile_liste := 0   # le défilement de la liste, retrouvé en revenant d'une fiche
 var _annonce := ""       # un message à redire après la reconstruction (clé de TEXTES)
+var _vue := ""           # "obtenir" : « Obtenir des jeux » (mode parent) ; "" : la liste ou la fiche
 
 var _applis: Array = []  # les fiches unifiées, relues à chaque dessin
 var _liste: VBoxContainer
@@ -125,11 +138,11 @@ var _liste: VBoxContainer
 ## Fiches unifiées {type, id, nom, description, couleur, picto, etiquettes, installee…}, de A à Z.
 func _toutes_les_applis() -> Array:
 	var liste := []
-	for a in Registre.APPLIS:
+	for a in Registre.applis():
 		if Registre.existe_ici(a):
 			liste.append({"type": "coccos", "id": a["id"], "nom": Apps.nom(a),
 				"description": _description(a), "couleur": a["couleur"],
-				"picto": a.get("picto", a["id"]), "categorie": a.get("categorie", ""),
+				"picto": a.get("picto", a["id"]), "categorie": a.get("categorie", ""), "icone": a.get("icone", ""),
 				"etiquettes": Registre.etiquettes_de(a["id"])})
 	for a in AppliExternes.catalogue_plateforme():
 		liste.append({"type": "externe", "id": a["id"], "nom": Langues.nom_v1(a["nom_cle"]),
@@ -148,7 +161,7 @@ func _toutes_les_applis() -> Array:
 
 func _description(a: Dictionary) -> String:
 	var cle: String = "desc_" + a["id"]
-	return t(cle) if TEXTES.has(cle) else Lang.t(a.get("description_cle", ""))
+	return t(cle) if TEXTES.has(cle) else Langues.nom_v1(a.get("description_cle", ""))  # (un jeu en paquet : sa fiche)
 
 
 ## Clé de tri d'un nom (la règle du bureau V1, scripts/bureau.gd) : minuscules, accents aplanis,
@@ -225,7 +238,24 @@ static func _nom_noeud(id: String) -> String:
 
 # --- Le dessin --------------------------------------------------------------------------------
 
+func _ready() -> void:
+	add_to_group(ModeParent.GROUPE)
+	super()
+
+
+## Le mode parent s'ouvre ou se ferme : « Obtenir des jeux » apparaît ou s'en va.
+func _sur_mode_parent(actif: bool) -> void:
+	if not actif:
+		_vue = ""
+	if contenu:
+		dessiner()
+
+
 func construire() -> void:
+	if _vue == "obtenir" and _obtenir_possible():
+		_construire_obtenir()
+		return
+	_vue = ""
 	_applis = _toutes_les_applis()
 	if _fiche != "" and _appli(_fiche).is_empty():
 		_fiche = ""
@@ -237,6 +267,8 @@ func construire() -> void:
 
 func _construire_liste() -> void:
 	section(t("applis_titre"), t("applis_aide"))
+	if _obtenir_possible():
+		_section_obtenir()
 	var champ_ := champ("recherche", t("recherche"))
 	champ_.text = _recherche
 	champ_.text_changed.connect(func(texte: String) -> void:
@@ -372,9 +404,11 @@ func _tuile(appli: Dictionary, taille: int) -> Control:
 	cadre.custom_minimum_size = Vector2(taille, taille)
 	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var texture: Texture2D = null
-	var chemin := "res://assets/icones/%s.png" % appli["picto"]
-	if appli["type"] == "coccos" and ResourceLoader.exists(chemin):
-		texture = load(chemin)
+	var chemin: String = appli.get("icone", "")
+	if chemin == "":
+		chemin = "res://assets/icones/%s.png" % appli["picto"]
+	if appli["type"] == "coccos" and Apps.texture(chemin) != null:
+		texture = Apps.texture(chemin)  # (un jeu en paquet : sa tuile du poste, user://)
 	elif appli["type"] == "telephone" and FileAccess.file_exists(Android.chemin_icone(appli["paquet"])):
 		var image := Image.load_from_file(Android.chemin_icone(appli["paquet"]))
 		if image != null and not image.is_empty():
@@ -405,6 +439,41 @@ func _tuile(appli: Dictionary, taille: int) -> Control:
 		dessin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cadre.add_child(dessin)
 	return cadre
+
+
+## « Obtenir des jeux » : en mode parent, et pas dans le navigateur (pas de paquets sur le Web).
+func _obtenir_possible() -> bool:
+	return ModeParent.actif() and not OS.has_feature("web")
+
+
+## « Obtenir des jeux » (mode parent seulement) : l'entrée de la logithèque de coccos.org.
+func _section_obtenir() -> void:
+	section(t("obtenir_jeux"), t("obtenir_jeux_aide"))
+	if not Paquets.signales.is_empty():
+		var m := message("obtenir_souci")
+		dire(m, t("obtenir_jeux_souci"), true)
+	bouton("voir_jeux", t("obtenir_jeux_voir"), func() -> void:
+		_defile_liste = _defile.scroll_vertical if _defile else 0
+		_vue = "obtenir"
+		dessiner()
+		_defiler_a(0), true)
+	separateur()
+
+
+func _construire_obtenir() -> void:
+	bouton("retour_liste", t("retour_liste"), func() -> void:
+		_vue = ""
+		dessiner()
+		_defiler_a(_defile_liste))
+	var o: Control = ObtenirJeux.new()
+	o.bureau_change.connect(func() -> void: bureau_change.emit())
+	contenu.add_child(o)
+
+
+## Un téléchargement est-il en cours ? (la fenêtre ne se redessine pas pendant)
+func _telechargement_en_cours() -> bool:
+	var o := contenu.get_node_or_null("obtenir_jeux") if contenu else null
+	return o != null and o.en_cours()
 
 
 ## Le rangement : un geste de l'adulte, confirmé dans la fenêtre.
@@ -571,7 +640,8 @@ func _installer(catalogue: Dictionary, statut: Label, b: Button) -> void:
 
 ## Au retour du Play Store (Android) : le statut de l'appli fraîchement installée se met à jour.
 func _notification(quoi: int) -> void:
-	if quoi == NOTIFICATION_APPLICATION_FOCUS_IN and OS.has_feature("android") and contenu:
+	if quoi == NOTIFICATION_APPLICATION_FOCUS_IN and OS.has_feature("android") and contenu \
+			and not _telechargement_en_cours():
 		_redessiner()
 
 
@@ -583,6 +653,7 @@ func ce_que_je_montre() -> Dictionary:
 	c["recherche"] = _recherche
 	c["etiquette"] = _etiquette
 	c["defile_liste"] = _defile_liste
+	c["vue"] = _vue
 	if _annonce != "":
 		c["annonce"] = _annonce
 	return c
@@ -595,5 +666,6 @@ func recevoir_cible(cible: Variant) -> void:
 		_etiquette = String(cible.get("etiquette", _etiquette))
 		_defile_liste = int(cible.get("defile_liste", _defile_liste))
 		_annonce = String(cible.get("annonce", ""))
+		_vue = String(cible.get("vue", _vue))
 		dessiner()
 	super.recevoir_cible(cible)

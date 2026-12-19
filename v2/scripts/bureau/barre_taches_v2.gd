@@ -24,6 +24,7 @@ const Langues := preload("res://v2/scripts/langues_v2.gd")
 const PinConfig := preload("res://scripts/pin_config.gd")
 const Pictogramme := preload("res://scripts/pictogramme.gd")
 const Drapeau := preload("res://v2/scripts/drapeau_v2.gd")
+const Apps := preload("res://v2/scripts/bureau/apps_v2.gd")
 
 signal lanceur_demande
 signal langue_choisie(code: String)
@@ -217,8 +218,8 @@ func _en_icone(b: Button, info: Dictionary, cote: int, reduite: bool) -> void:
 	b.custom_minimum_size = Vector2(cote, cote)
 	b.tooltip_text = String(info["nom"])
 	var chemin: String = info.get("icone", "")
-	if chemin != "" and ResourceLoader.exists(chemin):
-		b.icon = load(chemin)
+	if Apps.texture(chemin) != null:  # res:// ou, pour un jeu en paquet, user://
+		b.icon = Apps.texture(chemin)
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER

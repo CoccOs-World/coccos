@@ -191,6 +191,9 @@ const TEXTES := {
 }
 
 static var langue := "fr"
+## (19/12/2026) Les noms et descriptifs des jeux en paquets (fiche du catalogue : {fr, en, es}),
+## posés par v2/scripts/logitheque_paquets.gd sous les clés « paquet_nom_<id> » / « paquet_desc_<id> ».
+static var textes_paquets := {}
 static var _mots := {}        # id → {fr, en, es}
 static var _categories := {}  # tag → {fr, en, es, tag_en, tag_es}
 static var _motscles := {}    # mot fr → {fr, en, es}
@@ -211,6 +214,9 @@ static func t(cle: String) -> String:
 ## Le nom d'un jeu ou d'un dossier de la V1 (sa clé nom_cle) dans la langue affichée ; à défaut, le
 ## texte français de la V1.
 static func nom_v1(cle: String) -> String:
+	if textes_paquets.has(cle):
+		var e: Dictionary = textes_paquets[cle]
+		return String(e.get(langue, e.get("fr", cle)))
 	return t(cle) if TEXTES.has(cle) else Lang.t(cle)
 
 

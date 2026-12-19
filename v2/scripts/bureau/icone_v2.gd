@@ -12,6 +12,7 @@ extends Control
 const Style := preload("res://v2/scripts/style_v2.gd")
 const Degrade := preload("res://v2/scripts/degrade_v2.gd")
 const Pictogramme := preload("res://scripts/pictogramme.gd")
+const Apps := preload("res://v2/scripts/bureau/apps_v2.gd")
 
 signal lancee(id: String)
 signal lachee(id: String, point: Vector2)
@@ -88,7 +89,7 @@ func preparer(entree: Dictionary, nom: String, cote_tuile := 96, taille_nom := 2
 	bouton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	bouton.add_to_group(&"au_doigt")
 	var chemin: String = entree.get("icone", "")
-	bouton.icon = load(chemin) if chemin != "" and ResourceLoader.exists(chemin) else null
+	bouton.icon = Apps.texture(chemin)  # res:// ou, pour un jeu en paquet, user://
 	bouton.expand_icon = true
 	bouton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bouton.tooltip_text = nom if taille_nom == 0 else ""

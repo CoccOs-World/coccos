@@ -54,6 +54,7 @@ const Tactile := preload("res://scripts/tactile.gd")
 const ClavierVirtuel := preload("res://scripts/clavier/clavier_virtuel.gd")
 const Videotheque := preload("res://scripts/tele/videotheque.gd")
 const Tele := preload("res://scripts/tele/tele.gd")
+const Paquets := preload("res://v2/scripts/logitheque_paquets.gd")
 ## Le bandeau du mode parent (DOCS/CDC_mode_parent_pictos.md) : sa couleur, qu'on ne confonde jamais.
 const COULEUR_PARENT := Color(0.86, 0.42, 0.16)  # donnée
 
@@ -109,6 +110,9 @@ func _ready() -> void:
 	Voix.amorcer()
 	Style.poser()
 	Retour.installer(get_tree())
+	# Les jeux installés en paquets (user://jeux/) entrent au registre avant que le bureau se dessine
+	# (DOCS/CDC_logitheque_paquets.md) ; un paquet déjà chargé ne l'est pas deux fois.
+	Paquets.charger_tous()
 	_construire()
 	# De retour d'un jeu de la V1 : le bureau reprend là où on l'avait laissé.
 	if not Retour.etat.is_empty():

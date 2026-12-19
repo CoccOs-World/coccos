@@ -9,6 +9,10 @@
 ;    include_filter="lang/**,classeur/**,voix_android/**"
 ;  Sans voix_android/**, l'APK part SANS voix hors ligne.
 ;
+;  « Android V2 » (19/12/2026) : exclude_filter="jeux_integres/puzzle/*" — le
+;  puzzle n'est plus dans l'APK, il s'installe depuis la logithèque
+;  (DOCS/CDC_logitheque_paquets.md).
+;
 ;  Les champs keystore sont VIDÉS ici — à remplir sur son propre poste,
 ;  jamais dans le dépôt.
 ; ============================================================================
@@ -186,7 +190,7 @@ dedicated_server=false
 custom_features="v2"
 export_filter="all_resources"
 include_filter="lang/**,classeur/**,voix_android/**"
-exclude_filter=""
+exclude_filter="jeux_integres/puzzle/*"
 export_path="../installeur/android/coccos-v2.apk"
 patches=PackedStringArray()
 encryption_include_filters=""
